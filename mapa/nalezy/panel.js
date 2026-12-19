@@ -70,8 +70,25 @@ export function findings(data,choose,ctx){
    select.value=o?.id||'';filter.value=s.surveyMask;
    $('n-open').disabled=!o;
    for(const b of document.querySelectorAll('[data-n-go]'))b.setAttribute('aria-pressed',String(b.dataset.nGo===zone));
-   const num=d.objects.filter(o=>String(o.streetId)===s.street).length;
-   if(num)$('street-counts').textContent+=' · Další nálezy '+num;
+   const road=street(Number(s.street)),features=$('city-features');
+   if(road){
+    const nearby=[...items.values()].filter(r=>r.streetId===road.id);
+    if(features.dataset.surveyStreet!==s.street){
+      features.querySelector('optgroup[data-findings]')?.remove();
+      if(nearby.length){
+       const g=document.createElement('optgroup');g.label='Nálezy z fotografií a ortofota';g.dataset.findings='1';
+       for(const entry of nearby)g.append(new Option(entry.title,entry.id));
+       features.append(g);
+      }
+      const n=features.options.length-1;
+      features.options[0].text='Povrchy a prvky ulice ('+n+')';features.disabled=!n;
+      features.dataset.surveyStreet=s.street;
+    }
+    const total=features.options.length-1;
+    const counts=['Koruny z městského ortofota '+road.trees,'Fotografie '+road.photos.length,'Povrchy a prvky '+total];
+    if(nearby.length)counts.push('z toho nových '+nearby.length);
+    $('street-counts').textContent=counts.join(' · ');
+   }
    const msg=$('n-help');
    msg.textContent='Nálezy zachycují různá léta. Na model nebo značku fotografie můžete kliknout.';
    if(!v)return;
@@ -194,7 +211,10 @@ export function findings(data,choose,ctx){
  }
  $('n-toggle').onchange=e=>{$('n-mark').style.display=e.target.checked?'':'none'};
  $('n-close').onclick=()=>modal.close();
- modal.onclose=()=>{current=null;sources.value='';img.onerror=null;img.removeAttribute('src')};
+ modal.onclose=()=>{
+   current=null;sources.value='';img.onerror=null;img.removeAttribute('src');
+   for(const id of ['city-features','city-photos'])$(id).value='';
+ };
  sources.onchange=()=>show(sources.value);
  areas.onchange=()=>{opts(areas.value);if(d.zones[areas.value])go(areas.value);else if(areas.value)go(select.options[1].value);else choose({view:'city',surveyId:null})};
  select.onchange=()=>{if(select.value)go(select.value)};
