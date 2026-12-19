@@ -47,6 +47,7 @@ export function cityEnvironment(scene,data,invalidate,appearance) {
     for(let x=Math.min(...xs)+9;x<Math.max(...xs)-9;x+=16){
       for(let z=Math.min(...zs)+9;z<Math.max(...zs)-9;z+=16){
         if(![[x,z],[x-9,z],[x+9,z],[x,z-9],[x,z+9]].every(p=>onSurface(p,rings)))continue;
+        if(data.reservedCanopy?.some(r=>onSurface([x,z],r)))continue;
         if(surveyedStands.some(r=>onSurface([x,z],r.rings)))continue;
         // These facets form an area representation of woodland, not an inventory of trunks.
         woods.push({record,x,z});

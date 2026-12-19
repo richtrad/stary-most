@@ -1,3 +1,5 @@
+import {connect,findings} from './nalezy/panel.js?v=19b';
+let surveyUI;
 import {loadRoofData} from './strechy/modely.js?v=20261120-schema2';
 import {roofInterface} from './strechy/ovladani.js?v=20261121-fronty';
 import {furnitureInterface} from './mobiliar/ovladani.js?v=20261120-stanoviste1';
@@ -47,11 +49,13 @@ function parse() {
   const street=detailFocus?String(detail.streetId):sectorStreet&&!p.has('street')?String(sectorStreet):vehicleFocus?String(focus.streetId):cityUI?.streets.has(p.get('street'))?p.get('street'):'24';
   const cityItem=cityUI?.has(p.get('element'))?p.get('element'):null;
   const enabled=p.has('mesto')?p.get('mesto').split(','):cityGroups;
-  return {appearance,houseLevel,roofFocus:roofUI?.has(p.get('roof'))?p.get('roof'):null,roofContext:p.get('roofcontext')!=='0',...furnitureUI?.parse(p,view),detailFocus,detailSector,vehicleFocus,street,cityItem,cityPlan:p.get('plan50')!=='0',cityGroups:cityGroups.filter(g=>enabled.includes(g)),landGroups,landId,zone,landDoc:!!landId&&!type&&p.get('pramen')==='1',cp,layer,view,surface,type,page,vegetation,autumn,quality,area,tree,treeDoc:!!tree && !type && p.get('pramen')==='1'};
+  return {...surveyUI?.parse(p,view),appearance,houseLevel,roofFocus:roofUI?.has(p.get('roof'))?p.get('roof'):null,roofContext:p.get('roofcontext')!=='0',...furnitureUI?.parse(p,view),detailFocus,detailSector,vehicleFocus,street,cityItem,cityPlan:p.get('plan50')!=='0',cityGroups:cityGroups.filter(g=>enabled.includes(g)),landGroups,landId,zone,landDoc:!!landId&&!type&&p.get('pramen')==='1',cp,layer,view,surface,type,page,vegetation,autumn,quality,area,tree,treeDoc:!!tree && !type && p.get('pramen')==='1'};
 }
 function writeLink() {
   const url=new URL(location.href),capture=url.searchParams.get('capture')==='1';
   url.search='';
+  if(state.surveyId)url.searchParams.set('nalez',state.surveyId);
+  if(state.surveyMask&&state.surveyMask!=='all')url.searchParams.set('nalezy',state.surveyMask);
   if(capture)url.searchParams.set('capture','1');
   url.searchParams.set('styl',state.appearance);
   url.searchParams.set('domy',state.houseLevel);
@@ -176,9 +180,11 @@ function update(instant=false,preserve=false) {
   q('[data-shot="corner"]').setAttribute('aria-pressed',String(corner));
   if(corner){q('#place').textContent='Šmeralovo náměstí';q('#scale').textContent='Ústí Kulové · nárožní dům čp. 267'}
   if(fullStreet){q('#place').textContent='Kulová';q('#scale').textContent='Severní fronta a ústí do Šmeralova náměstí'}
-  if(map){map.setRoofs(state.roofFocus,state.roofContext);map.setFurniture({epoch:state.furnitureEpoch,enabled:state.furnitureEnabled,kinds:state.furnitureKinds,author:state.furnitureAuthor},state.furnitureFocus);map.setCity(state.street,state.cityGroups,state.cityPlan,state.view,state.vehicleFocus,state.detailFocus,state.detailSector);map.setSpace(state.landGroups,state.zone,state.landId);map.setSurface(state.surface);map.setTrees(state.vegetation,state.quality,state.area,state.tree,state.autumn);map.setHouse(cp,layer,view,instant,preserve,state.houseLevel)}
+  surveyUI?.refresh(state);
+  if(map){map.setFindings(state.surveyId,state.surveyMask,state.cityGroups);map.setRoofs(state.roofFocus,state.roofContext);map.setFurniture({epoch:state.furnitureEpoch,enabled:state.furnitureEnabled,kinds:state.furnitureKinds,author:state.furnitureAuthor},state.furnitureFocus);map.setCity(state.street,state.cityGroups,state.cityPlan,state.view,state.vehicleFocus,state.detailFocus,state.detailSector);map.setSpace(state.landGroups,state.zone,state.landId);map.setSurface(state.surface);map.setTrees(state.vegetation,state.quality,state.area,state.tree,state.autumn);map.setHouse(cp,layer,view,instant,preserve,state.houseLevel)}
 }
 function choose(change) {
+  if((change.view||change.street)&&!('surveyId' in change))change.surveyId=null;
   const onlyLayer=Object.keys(change).length===1&&'layer' in change;
   if((change.view||change.street)&&!('roofFocus' in change))change.roofFocus=null;
   if((change.view||change.street)&&!('furnitureFocus' in change))change.furnitureFocus=null;
@@ -188,7 +194,7 @@ function choose(change) {
   if(change.view && change.view!=='trees'){change.tree=null;change.area='all'}
   if(change.view && change.view!=='prostor')change.landId=null;
   Object.assign(state,change,{type:null,page:0,treeDoc:false,landDoc:false,cityItem:null,furnitureDoc:null});
-  writeLink();update(false,onlyLayer);renderDoc();
+  writeLink();update(false,onlyLayer||Object.hasOwn(change,'surveyMask')&&!change.view);renderDoc();
 }
 function renderDoc() {
   furnitureUI?.show(!state.type&&!state.cityItem&&!state.landDoc&&!state.treeDoc?state.furnitureDoc:null);
@@ -220,21 +226,27 @@ dialog.addEventListener('cancel',e=>{e.preventDefault();dismiss()});
 dialog.addEventListener('click',e=>{if(e.target===dialog){const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dismiss()}});
 function selectTree(id,open=true){
   const p=treeUI?.get(id);if(!p)return;
+  if(open&&surveyUI?.has(id)){surveyUI.show(id);return}
+  state.surveyId=null;
   Object.assign(state,{detailFocus:null,detailSector:null,vehicleFocus:null,cityItem:null,view:'trees',landId:null,landDoc:false,area:p.area,tree:id,treeDoc:open,type:null,page:0});
   writeLink();update();renderDoc();
 }
 function selectLand(id,open){
+  state.surveyId=null;
   const p=landUI?.items.get(id);if(!p)return;
   Object.assign(state,{detailFocus:null,detailSector:null,vehicleFocus:null,cityItem:null,view:'prostor',zone:p.zone,landId:id,landDoc:open,type:null,page:0,tree:null,treeDoc:false});
   if(!state.landGroups.includes(p.group))state.landGroups=[...state.landGroups,p.group];
   writeLink();update();renderDoc();
 }
 function selectCity(id){
+  if(surveyUI?.has(id)){surveyUI.show(id);return}
+  const shot=surveyUI?.photo(id);if(shot){surveyUI.show(shot);return}
   if(!cityUI?.has(id))return;
   Object.assign(state,{cityItem:id,type:null,treeDoc:false,landDoc:false});
   writeLink();renderDoc();
 }
 function selectFurniture(id,open=true){
+  state.surveyId=null;
   const r=furnitureUI?.get(id);
   if(!r){state.furnitureFocus=null;state.furnitureDoc=null;writeLink();update();renderDoc();return}
   Object.assign(state,{furnitureFocus:id,furnitureDoc:open?id:null,furnitureEnabled:true,furnitureEpoch:r.epoch,view:'street',street:'24',detailFocus:null,detailSector:null,vehicleFocus:null,cityItem:null,type:null,treeDoc:false,landDoc:false});
@@ -296,13 +308,15 @@ async function boot(){
       if(!r.ok)throw Error('Katalog drobných prvků není dostupný.');
       cityData.detailCatalog=await r.json();cityData.details=cityData.detailCatalog.features;
     }catch(e){console.warn('Drobné prvky se nenačetly.',e)}
+    try{await connect(cityData);surveyUI=findings(cityData,choose,()=>state)}
+    catch(e){console.warn('Průzkum z fotografií není dostupný.',e)}
     cityUI=cityInterface(cityData,{
       street:id=>choose({street:id,view:'street'}),
       bridge:b=>{choose({street:String(b.streetId),view:'street',cityPlan:true,cityGroups:[...new Set([...state.cityGroups,'most'])]});map?.focusBridge(b.id);selectCity(b.id)},
       sector:id=>{const first=cityData.details.find(r=>r.sector===id);choose({detailSector:id||null,detailFocus:null,view:'street',...(first?{street:String(first.streetId)}:{})})},
       detail:id=>{const r=cityData.details.find(r=>r.id===id);if(r)choose({detailFocus:id,detailSector:r.sector,street:String(r.streetId),view:'street',cityGroups:[...new Set([...state.cityGroups,r.kind])]});else if(!id)choose({detailFocus:null,detailSector:state.detailSector,view:'street'})},
       open:selectCity,
-      vehicle:id=>{const v=cityData.vehicles.find(v=>v.id===id);if(v)choose({vehicleFocus:id,street:String(v.streetId),view:'street',cityGroups:[...new Set([...state.cityGroups,'vozidla'])]});else if(!id)choose({vehicleFocus:null,view:'street'})},
+      vehicle:id=>{if(surveyUI?.has(id)){surveyUI.go(id);return}const v=cityData.vehicles.find(v=>v.id===id);if(v)choose({vehicleFocus:id,street:String(v.streetId),view:'street',cityGroups:[...new Set([...state.cityGroups,'vozidla'])]});else if(!id)choose({vehicleFocus:null,view:'street'})},
       close:()=>{state.cityItem=null;writeLink();renderDoc()},
       filter:(groups,plan)=>{state.cityGroups=groups;state.cityPlan=plan;writeLink();update(false,true)}
     });
@@ -363,11 +377,11 @@ async function boot(){
   });
   q('#photo').onclick=()=>openHouseSource('photos');q('#plan').onclick=()=>openHouseSource('plans');
   window.addEventListener('popstate',()=>{
-    const oldRoof=state.roofFocus,oldFurniture=state.furnitureFocus,oldDetail=state.detailFocus,oldSector=state.detailSector,oldVehicle=state.vehicleFocus,oldStreet=state.street,oldArea=state.area,oldTree=state.tree,oldZone=state.zone,oldLand=state.landId;
-    Object.assign(state,parse());update(false,oldRoof===state.roofFocus && oldFurniture===state.furnitureFocus && oldDetail===state.detailFocus && oldSector===state.detailSector && oldVehicle===state.vehicleFocus && oldStreet===state.street && oldArea===state.area && oldTree===state.tree && oldZone===state.zone && oldLand===state.landId);renderDoc();
+    const oldNalez=state.surveyId,oldRoof=state.roofFocus,oldFurniture=state.furnitureFocus,oldDetail=state.detailFocus,oldSector=state.detailSector,oldVehicle=state.vehicleFocus,oldStreet=state.street,oldArea=state.area,oldTree=state.tree,oldZone=state.zone,oldLand=state.landId;
+    Object.assign(state,parse());update(false,oldNalez===state.surveyId && oldRoof===state.roofFocus && oldFurniture===state.furnitureFocus && oldDetail===state.detailFocus && oldSector===state.detailSector && oldVehicle===state.vehicleFocus && oldStreet===state.street && oldArea===state.area && oldTree===state.tree && oldZone===state.zone && oldLand===state.landId);renderDoc();
   });
   update(true);renderDoc();
-  const [scene,resp,heights]=await Promise.all([import('./scena.js?v=20261121-barevne'),fetch('strechy/city.json'),fetch('front-lod/vysky.json').then(r=>r.ok?r.json():{}).catch(()=>({}))]);
+  const [scene,resp,heights]=await Promise.all([import('./scena.js?v=20261219-snimky2'),fetch('strechy/city.json'),fetch('front-lod/vysky.json').then(r=>r.ok?r.json():{}).catch(()=>({}))]);
   if(!resp.ok)throw Error('Chybí městský půdorys.');
   const cityDataGIS=await resp.json(),changes=new Map();
   for(const building of cityDataGIS.buildings){

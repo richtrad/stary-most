@@ -6,6 +6,7 @@
 <link rel="stylesheet" href="mapa.css"><link rel="stylesheet" href="prostor/mapa.css"><link rel="stylesheet" href="mesto/mesto.css"><link rel="stylesheet" href="mobiliar/mobiliar.css"><link rel="stylesheet" href="strechy/strechy.css">
 <link rel="stylesheet" href="vzhled.css?v=20261120-schema1">
 <script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script>
+<link rel="stylesheet" href="nalezy/styl.css?v=19b">
 </head>
 <body>
 <header><a class="brand" href="../" aria-label="Starý Most, úvod" style="color:inherit;text-decoration:none"><span class="mark" aria-hidden="true">M</span><strong>Starý Most</strong><span class="header-divider"></span><span class="subtitle">Historický 3D GIS</span></a><a class="header-route" style="color:inherit" href="../metodika/">Metodika</a></header>
@@ -34,6 +35,31 @@
   <div class="pilot-row" id="schema-controls" hidden><label for="schema-focus">Průčelí</label><div class="tree-row"><select id="schema-focus"><option value="">Vybrat dům v Kulové…</option></select><button id="schema-source" type="button" disabled>Fotografie ↗</button></div></div>
 </section>
 <nav aria-label="Měřítko pohledu"><button data-view="city">Celý Most</button><button data-view="street">Ulice</button><button data-view="facade">Fasáda</button><button data-view="trees">Stromy</button><button data-view="prostor">Povrchy</button></nav>
+<details class="control tree-controls" id="n-panel" hidden>
+<summary><strong>Nálezy z fotografií</strong><span id="n-summary"></span></summary>
+<div class="n-zones"><button data-n-go="mir">I. náměstí</button><button data-n-go="trh">Tržiště</button><button data-n-go="brana">Šmeralovo</button><button data-n-go="divadlo">Divadlo</button></div>
+<label class="sr-only" for="n-area">Místo nebo druh nálezu</label>
+<select id="n-area"><option value="">Všechny oblasti</option></select>
+<div class="tree-choice"><select aria-label="Přiblížit objekt" id="n-item"></select><button id="n-open" disabled>Pramen ↗</button></div>
+<p class="tree-note" id="n-help"></p>
+<label class="tree-field" for="n-filter">Zobrazení nových ploch a objektů</label>
+<select id="n-filter"><option value="all">Vše dohromady · různá léta</option><option value="ortho">Jen podle ortofota 1964</option><option value="photo">Jen podle dobových fotek</option><option value="none">Skrýt nové plochy a objekty</option></select>
+<p class="tree-note">Jednotlivé koruny patří k vrstvě Stromy. Počet stromů v souvislém porostu není známý.</p>
+<details class="n-air"><summary><strong>Prohlédnout ortofoto 1964</strong><span>40 polí</span></summary>
+<p class="tree-note">Sever je nahoře. Zelená pole obsahují nové zákresy. Číslo dole udává počet nových nálezů v poli.</p>
+<div id="n-matrix" aria-label="Pole ortofota z roku 1964"></div></details>
+<label class="tree-field" for="n-photo">Pozorování v původních snímcích</label>
+<select id="n-photo"><option value="">Vybrat snímek nebo kresbu…</option></select>
+<p id="n-count" class="tree-note"></p>
+<a href="nalezy/gis-5514.geojson" download>Nálezy pro GIS · S-JTSK ↗</a>
+</details>
+<dialog id="n-doc" aria-labelledby="n-title">
+<header><div><div id="n-kicker"></div><h2 id="n-title"></h2></div><button id="n-close" aria-label="Zavřít pramen">×</button></header>
+<div id="n-options"><select id="n-ref" aria-label="Pramen nebo pozorování"></select><label class="tree-check"><input id="n-toggle" type="checkbox" checked> Vyznačit detail</label></div>
+<div id="n-stage"><div id="n-frame"><img alt="" id="n-original" referrerpolicy="no-referrer"><svg id="n-svg" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" preserveAspectRatio="none"><path id="n-mark"/></svg></div><p id="n-error" hidden></p></div>
+<div class="n-foot"><p id="n-desc"></p><p id="n-reason"></p><small id="n-location"></small><a id="n-root" target="_blank" rel="noopener noreferrer">Otevřít originál ↗</a><button id="n-locate" hidden>Přiblížit v mapě</button><details><summary>Zdroj a autorství</summary><p id="n-credit"></p><p id="n-check"></p></details></div>
+</dialog>
+
 <section class="control tree-controls city-streets" aria-labelledby="street-label">
 <div class="tree-head"><h2 id="street-label">Prozkoumat ulici</h2><button type="button" id="street-next" title="Další ulice" aria-label="Přejít na další ulici">→</button></div>
 <label class="sr-only" for="street-select">Ulice starého Mostu</label><select id="street-select"></select>
@@ -86,11 +112,11 @@
 <p class="tree-note" id="city-total"></p>
 <label class="tree-field" for="bridge-select">Mosty přes tok a náhon</label><select id="bridge-select"><option value="">Vybrat most nebo přechod…</option></select>
 <p class="tree-note">Polohy podle plánů; konstrukce a zábradlí jsou schematické. <a href="./mosty/mosty.geojson">Mosty pro GIS ↗</a> · <a href="./mosty/README.md">Prameny a autorství ↗</a></p>
-<a href="mesto/ulice.geojson" download>Ulice pro GIS ↗</a> · <a href="mesto/povrchy.geojson" download>Plochy ↗</a> · <a href="mesto/stromy.geojson" download>Nové stromy ↗</a>
+<a href="mesto/ulice.geojson" download>Ulice pro GIS ↗</a> · <a href="mesto/povrchy.geojson" download>Plochy ↗</a> · <a href="mesto/stromy.geojson" download>Starší odečty stromů ↗</a>
 </details>
 <section class="control tree-controls" id="vehicle-controls" aria-labelledby="vehicle-label">
 <div class="tree-head"><h2 id="vehicle-label">Dobová vozidla</h2><span id="vehicle-summary"></span></div>
-<p class="tree-note">Kulaté Škody 706 RTO a osobní auto. Polohy jsou pravděpodobné, barvy a podrobnosti modelů jsou odhadnuté.</p>
+<p class="tree-note">Původní trojice z ortofota. Další auta, autobusy a tramvaj najdete v sekci Nálezy z fotografií. Polohy jsou pravděpodobné, barvy a podrobnosti modelů jsou odhadnuté.</p>
 <label class="tree-field" for="vehicle-select">Přiblížit vozidlo</label>
 <div class="tree-choice"><select id="vehicle-select"><option value="">Vybrat vozidlo…</option></select><button type="button" id="vehicle-source" disabled>Pramen ↗</button></div>
 <p class="tree-note">Modely · OpenAI · Codex (GPT-6), společné pro obě autorské vrstvy. Viditelnost mění přepínač Vozidla výše.</p>
@@ -169,7 +195,7 @@
 <div class="photo-surface"><img id="scan" alt=""></div><section id="locked-archive" hidden><strong>Archivní sken v Libuši</strong><p>Tento sken je přístupný v projektové databázi po přihlášení. Pokud jej máte uložený, můžete ho otevřít na tomto zařízení. Prohlížeč zkontroluje jeho SHA-256.</p><label>Vybrat místní sken <input id="choose-local-scan" type="file" accept="image/*"></label><p id="scan-notice" role="status"></p></section>
 <div class="doc-foot"><p id="doc-note"></p><div id="doc-switch"></div><a id="original" target="_blank" rel="noopener">Otevřít celý originál ↗</a><details><summary>Identita pramene</summary><p id="doc-id"></p></details></div>
 </dialog>
-<script type="module" src="./mapa.js?v=20261121-barevne"></script>
+<script type="module" src="./mapa.js?v=20261219-snimky2"></script>
 <dialog id="roof-dialog" aria-labelledby="roof-dialog-title">
 <button id="roof-dialog-close" aria-label="Zavřít pramen střechy">Zavřít ×</button>
 <p class="kicker">STAVEBNÍ PRAMENY A LETECKÉ SNÍMKY</p><h2 id="roof-dialog-title"></h2>

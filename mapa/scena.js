@@ -1,7 +1,8 @@
+import {addObservations} from './nalezy/modely.js?v=19b';
 import {roofModels} from './strechy/modely.js?v=20261120-schema2';
 import {placeFront, schematicFronts} from './pruceli/model.js?v=20261120-schema2';
 import {buildFurniture} from './mobiliar/modely.js?v=20261120-stanoviste1';
-import {cityEnvironment} from './mesto/scena.js?v=20261120-podzim';
+import {cityEnvironment} from './mesto/scena.js?v=20261219-snimky2';
 import * as T from 'three';
 import {OrbitControls} from './vendor/OrbitControls.js';
 import {publicSpace} from './prostor/scena.js?v=20261120-podzim';
@@ -48,6 +49,11 @@ export function buildMap(canvas, city, houses, catalog, onHouse, onPhoto, onTree
   scene.add(floor);
 
   const environment=cityData?cityEnvironment(scene,cityData,()=>{needsRender=true},appearance):null;
+  const survey=addObservations(scene,cityData?.survey,appearance,()=>{needsRender=true});
+  let surveyFocus=null;
+  function setFindings(id,filter,groups){
+    surveyFocus=id;survey?.configure(groups,id,filter||'all');
+  }
   let selectedStreet='24',vehicleFocus=null,detailFocus=null,detailSector=null;
   function setCity(id,groups,plan,mode,focus,detail,sector){
     detailFocus=mode==='street'?cityData?.details?.find(r=>r.id===detail):null;
@@ -60,7 +66,7 @@ export function buildMap(canvas, city, houses, catalog, onHouse, onPhoto, onTree
   const vegetation=catalog?buildTrees(scene,city,catalog,appearance):null;
   let treeArea='all',treeFocus=null,treeMode='crowns';
   function setTrees(mode,quality,area,id,autumn) {
-    appearance.setAutumn(autumn);
+    appearance.setAutumn(autumn);survey?.season(mode,quality);
     vegetation?.configure(mode,quality);environment?.treeStyle(mode,quality);
     treeArea=area;treeFocus=id;treeMode=mode;needsRender=true;
   }
@@ -333,6 +339,7 @@ export function buildMap(canvas, city, houses, catalog, onHouse, onPhoto, onTree
     return [target, target.clone().addScaledVector(direction,distance)];
   }
   function destinations(mode) {
+    if(mode==='street'&&surveyFocus){const place=survey?.destination(surveyFocus,camera.aspect);if(place)return place}
     if(mode==='street' && selectedStreet==='112' && roofFocus==='267'){
       const corner=pilotDestination(true);if(corner)return corner;
     }
@@ -548,6 +555,7 @@ export function buildMap(canvas, city, houses, catalog, onHouse, onPhoto, onTree
       else p.active?.traverseVisible(o=>{if(o.isMesh)targets.push(o)});
     }
     const hit=ray.intersectObjects(targets,false)[0];
+    const findHit=survey?.pick(ray);
     const tree=vegetation?.pick(ray);
     const item=land?.pick(ray);
     const cityHit=environment?.pick(ray);
@@ -556,8 +564,9 @@ export function buildMap(canvas, city, houses, catalog, onHouse, onPhoto, onTree
     const roofHit=front && (!roof || front.distance<roof.distance+.015) ? front : roof;
     const clip=contextMat.clippingPlanes;
     const frontHit=streetFronts.pick(ray,clip);
-    if(!hit && !tree && !item && !cityHit && !furnitureHit && !roofHit && !frontHit)return;
+    if(!hit && !tree && !item && !cityHit && !furnitureHit && !roofHit && !frontHit && !findHit)return;
     const block=ray.intersectObject(cityMesh).find(i=>!clip?.length||clip.every(plane=>plane.distanceToPoint(i.point)>=0));
+    if(findHit&&[hit,tree,item,cityHit,furnitureHit,roofHit,frontHit,block].every(h=>!h||findHit.distance<=h.distance+.015)){onCityItem(findHit.id);return}
     if(frontHit && [hit,tree,item,cityHit,furnitureHit,roofHit,block].every(h=>!h||frontHit.distance<=h.distance+.025)){
       const f=frontHit.object.userData.front;
       location.assign(facadeURL(f.id,layer,f.side,true));return;
@@ -622,5 +631,5 @@ export function buildMap(canvas, city, houses, catalog, onHouse, onPhoto, onTree
     appearance.set(name);
     needsRender = true;
   }
-  return {setAppearance,focusBridge,setRoofs,setFurniture,setCity,setHouse,setSurface,setTrees,setSpace,zoom,inspect:()=>({appearance:appearance.name,streetFronts:streetFronts.inspect(),schematic:schematic.inspect(),roofs:roofs?.inspect(),furniture:furniture?.inspect(pointScreen),street:selectedStreet,environment:environment?.inspect(pointScreen),cp,layer,view,houseLevel,activeHouses:Object.keys(pilots).filter(code=>pilots[code].active),frontReady:Object.fromEntries(Object.entries(pilots).map(([code,p])=>[code,Object.keys(p.fronts)])),surface,trees:vegetation?.diagnostic(pointScreen),publicSpace:land?.status(),landFocus,landZone,flying:!!flight,surfaces:surfaceState,detail:usingDetails,ready:Object.fromEntries(Object.entries(pilots).map(([key,p])=>[key,Object.keys(p.models)])),failures:[...failures],draws:renderer.info.render.calls,triangles:renderer.info.render.triangles,cityCount:city.buildings.length,screen:pointScreen(face(houses[cp]).center),camera:camera.position.toArray(),target:controls.target.toArray()})};
+  return {setAppearance,focusBridge,setRoofs,setFurniture,setCity,setHouse,setSurface,setTrees,setSpace,zoom,setFindings,inspect:()=>({survey:survey?.inspect(pointScreen),appearance:appearance.name,streetFronts:streetFronts.inspect(),schematic:schematic.inspect(),roofs:roofs?.inspect(),furniture:furniture?.inspect(pointScreen),street:selectedStreet,environment:environment?.inspect(pointScreen),cp,layer,view,houseLevel,activeHouses:Object.keys(pilots).filter(code=>pilots[code].active),frontReady:Object.fromEntries(Object.entries(pilots).map(([code,p])=>[code,Object.keys(p.fronts)])),surface,trees:vegetation?.diagnostic(pointScreen),publicSpace:land?.status(),landFocus,landZone,flying:!!flight,surfaces:surfaceState,detail:usingDetails,ready:Object.fromEntries(Object.entries(pilots).map(([key,p])=>[key,Object.keys(p.models)])),failures:[...failures],draws:renderer.info.render.calls,triangles:renderer.info.render.triangles,cityCount:city.buildings.length,screen:pointScreen(face(houses[cp]).center),camera:camera.position.toArray(),target:controls.target.toArray()})};
 }
