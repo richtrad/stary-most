@@ -178,6 +178,72 @@ function model(r) {
   }
  }
 
+ if(m==='wirePost'){
+   pole(0,0,0,.24,.188,.169,0x646864,12);
+   pole(0,0,.24,1.21,.139,.114,0x686f6c,12);
+   pole(0,0,1.21,6.91,.108,.073,0x929895,12);
+   for(const h of [1.18,6.16,6.48,6.86])pole(0,0,h,h+.065,.117,.117,iron,10);
+   pole(0,0,6.92,7.02,.087,.028,bronze);
+ }
+ if(m==='contactWire'){
+   const v=([x,z],h)=>[x-r.at[0],h,z-r.at[1]],height=r.contactHeight;
+   const [start,end]=r.axis;
+   rod(v(start,height),v(end,height),.029,0x343b37);
+   for(const [a,t,b] of r.crossSpans){
+     for(const p of [a,b]){
+       const u=v(p,6.51),w=v(t,5.75);
+       arc(u,[(u[0]+w[0])/2,5.97,(u[2]+w[2])/2],w,.024,iron);
+       const insulator=u.map((x,i)=>x+.13*(w[i]-x));
+       ball(insulator[0],insulator[1]-.035,insulator[2],.092,.07,.092,0xb7af99);
+     }
+     rod(v(t,5.76),v(t,height),.025,iron);
+     const [x,y,z]=v(t,height);
+     pole(x,z,y,y+.13,.066,.059,0x5d5650,8);
+   }
+ }
+ if(m==='billColumn'){
+   pole(0,0,0,.096,.703,.684,0x746e64,24);
+   pole(0,0,.096,.38,.636,.614,0x5f625d,24);
+   pole(0,0,.38,3.073,.55,.55,0xd3cdb6,24);
+   const inks=[0xefe9d2,0xbcaf98,0xb6b8a8,0xe5dcc4,0xdcd3b9,0xc0ad9d];
+   for(let j=0;j<12;j++){
+     const a=j*Math.PI/6,dx=Math.sin(a),dz=Math.cos(a);
+     let y=.425;
+     for(let k=0;k<4;k++){
+       const h=[.68,.58,.76,.53][(j+k)%4];
+       box(.269,h-.03,.016,dx*.555,y+h/2,dz*.555,inks[(j*5+k*7)%6]).rotation.y=a;
+       y+=h;
+     }
+   }
+   for(const h of [.347,3.056])pole(0,0,h,h+.085,.628,.628,iron,24);
+   pole(0,0,3.14,3.26,.686,.41,bronze,24);
+   pole(0,0,3.26,3.36,.41,.069,iron,18);
+   ball(0,3.398,0,.067,.067,.067,bronze);
+ }
+ if(m==='stonePillar'){
+   const sand=0xaf9e85,edge=0xccbfa6,shaded=0x8f826e;
+   for(let i=0;i<3;i++)pole(0,0,.16*i,.16*(i+1),2.31-.23*i,2.31-.23*i,i===0?shaded:edge,8);
+   for(const x of [-1,1])for(const z of [-1,1]){
+     pole(x*1.86,z*1.86,0,.69,.172,.158,sand,8);
+     pole(x*1.86,z*1.86,.69,.806,.185,.092,edge,8);
+   }
+   box(1.95,.29,1.95,0,.625,0,shaded);
+   box(1.71,1.07,1.71,0,1.30,0,sand);
+   box(1.98,.17,1.98,0,1.92,0,edge);
+   for(let j=0;j<4;j++){
+     const a=Math.PI*j/2,dx=Math.sin(a),dz=Math.cos(a);
+     box(.73,.65,.045,dx*.861,1.30,dz*.861,shaded).rotation.y=a;
+     pole(dx*.881,dz*.881,.78,1.03,.187,.21,edge,8);
+   }
+   pole(0,0,2,2.39,.714,.515,sand,12);
+   pole(0,0,2.39,2.61,.547,.53,edge,12);
+   pole(0,0,2.61,6.39,.354,.27,sand,12);
+   pole(0,0,6.39,6.56,.337,.426,edge,12);
+   box(.927,.15,.927,0,6.635,0,shaded);
+   pole(0,0,6.71,7.29,.243,.148,sand,8);
+   ball(0,7.44,0,.158,.185,.158,sand);
+ }
+
  if(m==='periodPole'){
    pole(0,0,0,.24,.31,.26,stone,10);
    pole(0,0,.24,.42,.22,.185,bronze);
@@ -310,6 +376,7 @@ export function addObservations(scene,data,appearance,redraw) {
    // Separate mutually exclusive historical samples before merging the geometries.
    const period=r.comparison||(
      r.zone==='mir'&&!['column','sidewalk'].includes(r.model)?'mir-common':
+     r.zone==='brana'?'station':
      r.zone==='trh'&&r.refs?.some(id=>id.startsWith('F28-'))?'market':'shared');
    const part=o.userData.part||'body',key=layer+'/'+part+'/'+source+'/'+period;
    if(!geometry.has(key))geometry.set(key,{layer,part,source,period,coords:[],colors:[],ends:[]});
@@ -330,7 +397,9 @@ export function addObservations(scene,data,appearance,redraw) {
  for(const r of data.objects){
   const g=model(r);storeMesh(g,r,kinds[r.model]||'mesto',r.tile?'ortho':'photo');
   const box=new T.Box3().setFromObject(g);
-  points.set(r.id,{box,center:box.getCenter(V())});
+  const center=box.getCenter(V());
+  if(r.model==='contactWire')center.set(r.at[0],g.position.y+r.contactHeight,r.at[1]);
+  points.set(r.id,{box,center});
  }
  const woods=data.areas.filter(s=>s.canopyPoints?.length).map(s=>({...s,canopyGroupId:s.id}));
  const stands=buildCanopyStands(woods,appearance);scene.add(stands.root);
@@ -365,6 +434,7 @@ export function addObservations(scene,data,appearance,redraw) {
  }
  function visible(b){
   const historical=comparedStreet();
+  if((b.period==='station'&&historical===112)||(b.period==='tramvaj-treti'&&historical!==112))return false;
   if(b.period==='mir-common'&&historical===110||b.period==='market'&&historical===111)return false;
   if(b.period==='starsi-dlazba'&&historical!==110||b.period==='starsi-doprava'&&historical!==111)return false;
   if(b.source==='photo'&&filter==='ortho'||filter==='none'||filter==='photo'&&b.source==='ortho')return false;
@@ -381,7 +451,7 @@ export function addObservations(scene,data,appearance,redraw) {
   for(const b of batches)b.m.visible=visible(b);
   stands.configure(mode,groups.includes('porost')&&(filter==='all'||filter==='ortho'),quality);
   const p=points.get(selected);
-  outline.visible=!!p&&!['squarePaving','sidewalk','tramTrack'].includes(items.get(selected)?.model)&&batches.some(b=>b.m.visible&&b.ends.some(e=>e.record.id===selected));
+  outline.visible=!!p&&selected!=='brana-14'&&!['squarePaving','sidewalk','tramTrack','contactWire'].includes(items.get(selected)?.model)&&batches.some(b=>b.m.visible&&b.ends.some(e=>e.record.id===selected));
   if(outline.visible)outline.box.copy(p.box).expandByScalar(.24);
   appearance.changed();redraw()
  }
@@ -399,6 +469,12 @@ export function addObservations(scene,data,appearance,redraw) {
   if(o?.zone==='divadlo')dir.set(1,1,.24);
   if(o?.zone==='okruzni')dir.set(-.7,1,.8);
   if(o?.model==='heritageTram'||o?.model==='tramTrack')dir.set(-.83,.88,-.54);
+  if(o?.comparison==='tramvaj-treti'){
+    if(o.model==='heritageTram')dir.set(.68,.30,1);
+    if(o.model==='tramTrack'||o.model==='contactWire')dir.set(.74,.97,1);
+    if(o.model==='wirePost')dir.set(.7,.57,.99);
+    if(o.model==='billColumn'||o.model==='stonePillar')dir.set(.84,.5,.75);
+  }
   if(o?.model==='sidewalk')dir.set(-.55,1,.47);
   if(o?.model==='pram'||o?.model==='bicycle')dir.set(-.83,.64,.65);
   if(o?.model==='flatbed'||o?.model==='saloon')dir.set(.46,.59,1);

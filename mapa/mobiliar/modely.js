@@ -185,7 +185,10 @@ export function buildFurniture(scene,catalog,onChange,landData){
   const outline=new T.BoxHelper(undefined,0xc49344);scene.add(outline);outline.visible=false;
   function visible(id){return !!groups.get(id)?.visible&&root.visible}
   function configure(next,focus){settings=next;selected=focus;root.visible=next.enabled;
-    for(const r of records)groups.get(r.id).visible=r.epoch===next.epoch&&next.kinds.includes(r.category)&&(next.author==='all'||r.author.key===next.author);
+    for(const r of records){
+      const onSquare=r.platform==='ostruvek-257'||r.adjacentPlatform==='ostruvek-257'||['plakat-266-1900','znacka-267','uzitkove-vozidlo'].includes(r.id);
+      groups.get(r.id).visible=!(next.tramSquare&&onSquare)&&r.epoch===next.epoch&&next.kinds.includes(r.category)&&(next.author==='all'||r.author.key===next.author);
+    }
     for(const [id,p] of platforms)p.mesh.visible=records.some(r=>(r.platform===id||r.adjacentPlatform===id)&&visible(r.id));
     if(selected&&visible(selected)){outline.setFromObject(groups.get(selected));outline.visible=true}else outline.visible=false;
     onChange();

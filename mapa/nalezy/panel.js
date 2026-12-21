@@ -1,7 +1,7 @@
 const $=id=>document.getElementById(id);
 const local=location.hostname==='127.0.0.1'||location.hostname==='localhost';
 export async function connect(data){
- let res=await fetch('nalezy/nalezy.json?v=20261221-02',{cache:'no-cache'});
+ let res=await fetch('nalezy/nalezy.json?v=20261221-03',{cache:'no-cache'});
  if(!res.ok)throw Error('Chybí průzkum.');
  const d=await res.json();
  if(d.crs.origin5514.join()!==data.crs.origin5514.join())throw Error('Odlišný počátek GIS.');
@@ -91,10 +91,10 @@ export function findings(data,choose,ctx){
     if(nearby.length)counts.push('z toho nových '+nearby.length);
     $('street-counts').textContent=counts.join(' · ');
    }
-   const period=$('n-compare'),early=!!o?.comparison,market=zone==='trh';
-   period.hidden=!market&&zone!=='mir';period.style.display=period.hidden?'none':'flex';
+   const period=$('n-compare'),early=!!o?.comparison,market=zone==='trh',station=zone==='brana';
+   period.hidden=!station&&!market&&zone!=='mir';period.style.display=period.hidden?'none':'flex';
    if(!period.hidden){
-     const choices=market?[['trh','Trh a okolí'],['trh-28','Starší doprava']]:[['mir','Smíšený pohled'],['mir-31','Starší dlažba']];
+     const choices=station?[['brana','Autobusy a okolí'],['brana-14','Tramvaj u Kulové']]:market?[['trh','Trh a okolí'],['trh-28','Starší doprava']]:[['mir','Smíšený pohled'],['mir-31','Starší dlažba']];
      [...period.querySelectorAll('button')].forEach((el,i)=>{
        el.dataset.nPeriod=choices[i][0];el.textContent=choices[i][1];
        el.setAttribute('aria-pressed',String(early===(i===1)));
@@ -111,8 +111,8 @@ export function findings(data,choose,ctx){
    const hidden=(o?.canopyPoints||o?.view||['crown','pollard','hedge','shrub'].includes(o?.model))&&(s.vegetation==='off'||s.quality==='distinct');
    msg.textContent=hidden?'Zeleň skrývá nastavení stromů. Zapněte koruny a vypněte filtr „Jen zřetelné stromy“.':o?.reason||o?.note||d.zones[v]?.note||'';
    if(early){
-     $('scale').textContent=market?'Starší doprava · odhad podle dvou záběrů':'Starší dlažba a osvětlení · odhad podle snímků';
-     msg.textContent+=market?' Pohled spojuje dvě nedatované fotografie. Stánky a vozy tržnice z roku 1975 jsou skryté.':' Srovnání mění dlažbu, stožáry a dopravu. Budovy zůstávají ve zvolené vrstvě.';
+     $('scale').textContent=station?'III. náměstí · odhad podle nedatovaného snímku':market?'Starší doprava · odhad podle dvou záběrů':'Starší dlažba a osvětlení · odhad podle snímků';
+     msg.textContent+=station?' V tomto pohledu se dočasně skryje mladší autobusové stanoviště, jiné vozy a výlep na náměstí.':market?' Pohled spojuje dvě nedatované fotografie. Stánky a vozy tržnice z roku 1975 jsou skryté.':' Srovnání mění dlažbu, stožáry a dopravu. Budovy zůstávají ve zvolené vrstvě.';
    }
    if(o?.streetDistance>50)msg.textContent+=' Nejbližší evidovaná ulice je asi '+Math.round(o.streetDistance)+' m daleko.';
  }

@@ -1,8 +1,8 @@
-import {addObservations} from './nalezy/modely.js?v=20261221-02';
+import {addObservations} from './nalezy/modely.js?v=20261221-03';
 import {roofModels} from './strechy/modely.js?v=20261120-schema2';
 import {placeFront, schematicFronts} from './pruceli/model.js?v=20261120-schema2';
-import {buildFurniture} from './mobiliar/modely.js?v=20261120-stanoviste1';
-import {cityEnvironment} from './mesto/scena.js?v=20261221-02';
+import {buildFurniture} from './mobiliar/modely.js?v=20261221-03';
+import {cityEnvironment} from './mesto/scena.js?v=20261221-03';
 import * as T from 'three';
 import {OrbitControls} from './vendor/OrbitControls.js';
 import {publicSpace} from './prostor/scena.js?v=20261120-podzim';
@@ -177,7 +177,7 @@ export function buildMap(canvas, city, houses, catalog, onHouse, onPhoto, onTree
   function setRoofs(cp,context){roofFocus=cp;roofContext=context;roofs?.setFocus(cp);dirty=true}
   const furniture=furnitureCatalog?buildFurniture(scene,furnitureCatalog,()=>{needsRender=true;appearance.changed()},landData):null;
   let furnitureFocus=null;
-  function setFurniture(settings,focus){furnitureFocus=focus;furniture?.configure(settings,focus)}
+  function setFurniture(settings,focus){furnitureFocus=focus;furniture?.configure({...settings,tramSquare:survey?.comparedStreet()===112},focus)}
   let surface='original';
   const surfaceBindings=[];
   controls.addEventListener('change',()=>{needsRender=true});
