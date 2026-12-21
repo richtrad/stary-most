@@ -1,8 +1,8 @@
-import {addObservations} from './nalezy/modely.js?v=20261221-07';
+import {addObservations} from './nalezy/modely.js?v=20261221-08';
 import {roofModels} from './strechy/modely.js?v=20261120-schema2';
 import {placeFront, schematicFronts} from './pruceli/model.js?v=20261120-schema2';
-import {buildFurniture} from './mobiliar/modely.js?v=20261221-07';
-import {cityEnvironment} from './mesto/scena.js?v=20261221-07';
+import {buildFurniture} from './mobiliar/modely.js?v=20261221-08';
+import {cityEnvironment} from './mesto/scena.js?v=20261221-08';
 import * as T from 'three';
 import {OrbitControls} from './vendor/OrbitControls.js';
 import {publicSpace} from './prostor/scena.js?v=20261120-podzim';
@@ -42,7 +42,9 @@ export function buildMap(canvas, city, houses, catalog, onHouse, onPhoto, onTree
   sun.position.set(-350,640,320);
   scene.add(sun);
   const appearance = mapAppearance(renderer, scene, sky, sun);
-  const floor = new T.Mesh(new T.PlaneGeometry(40000,40000),new T.MeshBasicMaterial({color:0xe9e8db,toneMapped:false}));
+  // Two 40 km triangles can occlude centimetre-high water at shallow mobile angles.
+  // Limit interpolation to 625 m cells while retaining one draw call and the original ground level.
+  const floor = new T.Mesh(new T.PlaneGeometry(40000,40000,64,64),new T.MeshBasicMaterial({color:0xe9e8db,toneMapped:false}));
   floor.rotation.x = -Math.PI/2;
   floor.position.y = -0.06;
   appearance.ground(floor, 0xe6dcc1);

@@ -1,7 +1,7 @@
 const $=id=>document.getElementById(id);
 const local=location.hostname==='127.0.0.1'||location.hostname==='localhost';
 export async function connect(data){
- let res=await fetch('nalezy/nalezy.json?v=20261221-07',{cache:'no-cache'});
+ let res=await fetch('nalezy/nalezy.json?v=20261221-08',{cache:'no-cache'});
  if(!res.ok)throw Error('Chybí průzkum.');
  const d=await res.json();
  if(d.crs.origin5514.join()!==data.crs.origin5514.join())throw Error('Odlišný počátek GIS.');
@@ -31,7 +31,7 @@ export function findings(data,choose,ctx){
  for(const [id,z] of groups)areas.add(new Option(z.name+' ('+d.objects.filter(o=>o.zone===id).length+')',id));
  areas.add(new Option('Zahrady, porosty a plochy ('+d.areas.length+')','krajina'));
  areas.add(new Option('Jednotlivé koruny ('+d.trees.length+')','stromy'));
- const motorOrWheel=new Set(['yardVehicle','railCar','car','van','bus','scooter','tram','heritageTram','bicycle','pram','flatbed','saloon']);
+ const motorOrWheel=new Set(['longVehicle','yardVehicle','railCar','car','van','bus','scooter','tram','heritageTram','bicycle','pram','flatbed','saloon']);
  const vehicles=d.objects.filter(o=>motorOrWheel.has(o.model));
  const vehicleChoice=$('vehicle-select'),vehicleButton=$('vehicle-source');
  function vehicleOptions(){
