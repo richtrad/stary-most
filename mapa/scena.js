@@ -1,8 +1,8 @@
-import {addObservations} from './nalezy/modely.js?v=20261221-09';
+import {addObservations} from './nalezy/modely.js?v=20261221-10';
 import {roofModels} from './strechy/modely.js?v=20261120-schema2';
 import {placeFront, schematicFronts} from './pruceli/model.js?v=20261120-schema2';
-import {buildFurniture} from './mobiliar/modely.js?v=20261221-09';
-import {cityEnvironment} from './mesto/scena.js?v=20261221-09';
+import {buildFurniture} from './mobiliar/modely.js?v=20261221-10';
+import {cityEnvironment} from './mesto/scena.js?v=20261221-10';
 import * as T from 'three';
 import {OrbitControls} from './vendor/OrbitControls.js';
 import {publicSpace} from './prostor/scena.js?v=20261120-podzim';

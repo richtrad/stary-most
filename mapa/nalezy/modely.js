@@ -17,6 +17,98 @@ function model(r) {
  const rod=(a,b,t,c=iron,part)=>{const u=V(...a),v=V(...b),dir=v.clone().sub(u);
    const p=put(new T.CylinderGeometry(t*.9,t,dir.length(),6),c,...u.lerp(v,.5).toArray(),part);p.quaternion.setFromUnitVectors(V(0,1,0),dir.normalize());return p};
  const arc=(a,b,c,t=.035,mat=iron)=>{const pts=new T.QuadraticBezierCurve3(V(...a),V(...b),V(...c)).getPoints(7);for(let i=1;i<pts.length;i++)rod(pts[i-1].toArray(),pts[i].toArray(),t,mat)};
+ // Úzká. Rozměry jsou odhady z archivní fotografie, rohy stěn z GIS.
+ if(r.zone==='uzka'&&m!=='sidewalk'){
+  if(m==='wall'){
+   const y=r.high,w=-len/2-.16;
+   box(.106,.48,.14,w+.025,y-.59,0);
+   rod([w,y-.69,0],[w+.08,y-.65,0],.041);
+   rod([w+.07,y-.69,0],[w+.07,y-.41,0],.034);
+   arc([w+.07,y-.41,0],[w+.07,y,0],[w+.51,y,0],.034);
+   rod([w+.51,y,0],[.34,y,0],.034);
+   arc([.32,y,0],[.42,y,0],[.51,y-.1,0],.041);
+   const cx=.736;
+   ball(cx,y-.097,0,.443,.113,.182,0x596562,'body',1);
+   ball(cx+.025,y-.173,0,.384,.079,.152,0xffedc4,'body',1);
+   box(.72,.042,.25,cx,y-.052,0,0x848782);
+   for(const x of [.46,1])pole(x,0,y-.05,y+.006,.021,.015);
+  }
+  if(m==='isolators'){
+   const w=-len/2-.16,y=r.high;
+   box(.075,.225,.113,w+.02,y-.054,0);
+   rod([w,y,0],[len/2-.02,y,0],.034);
+   if(r.caps===3||r.hanging){
+    rod([w,y-.41,0],[w+.27,y-.32,0],.022);
+    rod([w+.27,y-.32,0],[w+.27,y,0],.022);
+    rod([w+.27,y,0],[w+.53,y,0],.022);
+   }
+   function cap(x,k){
+    const y0=k>0?y:y-.365;
+    if(k<0){
+     rod([x-.119,y,0],[x-.119,y-.378,0],.016);
+     rod([x-.119,y-.378,0],[x,y-.378,0],.015);
+    }
+    pole(x,0,y0-.012,y0+.154,.017,.016);
+    pole(x,0,y0+.065,y0+.123,.061,.041,0xcac9b6);
+    pole(x,0,y0+.124,y0+.189,.046,.031,0xf5ebca);
+    pole(x,0,y0+.189,y0+.204,.024,.016);
+   }
+   for(let j=0;j<r.caps;j++)cap(len/2-.129-j*(r.caps===3?.319:.245),1);
+   if(r.hanging)cap(len/2-.216,-1);
+  }
+  if(m==='cobbles'){
+   // Místní souřadnice mají osu x podél čp. 35. Obruba sleduje protější stěnu.
+   const rows=71,tones=[0x8e897e,0xaba598,0xa39d90,0xada599,0x918a7f,0x958d83,0x837b70],cs=tones.map(()=>[]),seams=[];
+   let seed=35026;
+   const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
+   const edge=u=>3.03-1.16*u;
+   const quad=(t,a,b,c,d,h)=>t.push(a,h,c,a,h,d,b,h,c,b,h,c,a,h,d,b,h,d);
+   for(let i=0;i<rows;i++){
+    const a=len*(i/rows-.5),b=len*((i+1)/rows-.5),span=edge((i+1)/rows)+2.28;
+    quad(seams,a,b,-2.28,span-2.28,.027);
+    const n=Math.round(span/.264),step=span/n,shift=i%2*.5;
+    for(let j=0;j<n+shift;j++){
+     const z=-2.28+Math.max(0,j-shift)*step,zz=-2.28+Math.min(n,j+1-shift)*step;
+     const gap=.009+rand()*.009;
+     if(rand()<(z<-.97&&i>38?.18:.028))continue;
+     quad(cs[Math.floor(rand()*cs.length)],a+gap,b-gap,z+gap,zz-gap,.04+rand()*.006);
+    }
+   }
+   for(const [i,t] of [...cs,seams].entries()){
+    const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(t,3));geo.computeVertexNormals();
+    put(geo,tones[i]||0x625e55,0,0,0,'paving');
+   }
+  }
+  if(m==='rubble'){
+   let seed=35035;
+   const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
+   const tones=[0x89614f,0x927c65,0xbd8165,0xa1947e,0xbdab8d,0x846f5d];
+   // Líc suti dosedá na kostky. Obě dřeva leží na stejném svahu po celé délce.
+   const tilt=.279, half=.056, run=.78, low=.046;
+   const by=low+run*Math.sin(tilt)+half*Math.cos(tilt), toe=-.014+run*Math.cos(tilt)-half*Math.sin(tilt);
+   const taper=x=>Math.min(1,Math.max(0,(2.6-Math.abs(x))/1.86));
+   const rise=(x,z)=>low+Math.max(0,toe-z)*Math.tan(tilt)*taper(x);
+   const pile=[];
+   for(const [a,b] of [[-2.6,-.74],[-.74,.74],[.74,2.6]]){
+    const l=[a,rise(a,-.798),-.798],r0=[b,rise(b,-.798),-.798],u=[a,low,toe],v=[b,low,toe];
+    const l0=[a,low,-.798],r1=[b,low,-.798];
+    pile.push(...l,...u,...r0,...r0,...u,...v,...l0,...l,...r0,...l0,...r0,...r1);
+   }
+   const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(pile,3));geo.computeVertexNormals();
+   put(geo,0x927c65,0,0,0,'body');
+   for(let i=0;i<139;i++){
+    const x=(rand()-.5)*5,z=(rand()-.5)*1.32,s=.044+rand()*.082;
+    if(Math.abs(Math.abs(x)-.486)<.146)continue;
+    const h=rise(x,z)+.245*s;
+    const o=ball(x,h,z,s*1.35,s*.83,s,tones[i%6]);o.rotation.y=rand()*3;
+   }
+   for(const x of [-.47,.5]){
+    const beam=box(.198,half*2,run*2,x,by,-.014,0x79614b);beam.rotation.x=tilt;
+   }
+  }
+  g.position.set(r.at[0],.079,r.at[1]);g.rotation.y=-rad*r.angle;return g;
+ }
+
  if(m==='postLamp'||m==='coachLamp'){
   const wall=m==='coachLamp',h=wall?4.1:4.34,x=wall?.33:0;
   if(wall){
@@ -949,6 +1041,9 @@ export function addObservations(scene,data,appearance,redraw) {
   if(r.model==='brewGate')center.set(r.at[0],g.position.y+2.21,r.at[1]);
   if(r.model==='parkPole')center.set(r.at[0],g.position.y+6.97,r.at[1]);
   if(r.id==='sever-03')center.set(r.at[0]-19.5,g.position.y+.218,r.at[1]-30.6);
+  if(r.id==='uzka-01')center.set(r.at[0]+.736*Math.cos(r.angle*rad),g.position.y+r.high-.124,r.at[1]+.736*Math.sin(r.angle*rad));
+  if(r.id==='uzka-08')center.set(r.at[0],g.position.y+.124,r.at[1]);
+  if(r.id==='uzka-09')center.set(r.at[0]+.47*Math.cos(r.angle*rad),g.position.y+.33,r.at[1]+.47*Math.sin(r.angle*rad));
   if(r.model==='isolators')center.set(r.at[0],g.position.y+r.high,r.at[1]);
   if(r.model==='coachLamp')center.set(r.at[0]+.33*Math.cos(r.angle*rad),g.position.y+4.41,r.at[1]+.33*Math.sin(r.angle*rad));
   if(r.model==='wireSet')center.set(r.at[0],g.position.y+r.high-.21+.16,r.at[1]);
@@ -1116,6 +1211,21 @@ export function addObservations(scene,data,appearance,redraw) {
    if(o.model==='rubble')dir.set(.31,.67,1);
    if(o.model==='wireSet'||o.id==='siroka-11')dir.set(-.83,.19,.59);
    if(o.id==='siroka-10')dir.set(.79,.12,1);
+  }
+  if(id==='uzka'){
+   // Cílem je souvislý záběr uličkou mezi stěnami, nikoli pohled skrz střechu.
+   c.set(18.14,3.54,-319.96);
+   return [c,c.clone().addScaledVector(V(.442,.15,.897).normalize(),aspect<1?15.7:13.9)];
+  }
+  if(o?.zone==='uzka'){
+   const narrow=aspect<1;
+   let distance=size*(narrow?1.67:1.28);
+   if(o.model==='wall'){dir.set(.651,.11,.866);distance=narrow?7.3:5.82}
+   if(o.model==='isolators'){dir.set(-.018,.14,1);distance=narrow?4.7:3.85}
+   if(o.model==='cobbles'){dir.set(.456,.56,.905);distance=narrow?14.1:12.9}
+   if(o.model==='sidewalk'){dir.set(.62,.67,.851);distance=narrow?10.3:8.4}
+   if(o.model==='rubble'){dir.set(.24,.62,.97);distance=narrow?8.3:7.25}
+   return [c,c.clone().addScaledVector(dir.normalize(),distance)];
   }
   if(o?.model==='fanPaving')dir.set(-.69,1,.74);
   if(o?.id==='okruzni-03')dir.set(-.24,1,.78);
