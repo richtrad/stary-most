@@ -5,7 +5,7 @@ import {hasCrowns} from '../vzhled.js';
 
 const rad=Math.PI/180, V=(...p)=>new T.Vector3(...p);
 const iron=0x46534d,bronze=0x476259,stone=0xc6b69b,light=0xffefbc,glass=0x354851,oak=0x855937,green=0x6d9145;
-const kinds={car:'doprava',bus:'doprava',scooter:'doprava',van:'doprava',tram:'doprava',double:'svetla',lamp:'svetla',lantern:'svetla',wall:'svetla',shrub:'zelen',hedge:'zelen',crown:'zelen',pollard:'zelen'};
+const kinds={heritageTram:'doprava',bicycle:'doprava',pram:'doprava',flatbed:'doprava',saloon:'doprava',car:'doprava',bus:'doprava',scooter:'doprava',van:'doprava',tram:'doprava',double:'svetla',lamp:'svetla',lantern:'svetla',wall:'svetla',shrub:'zelen',hedge:'zelen',crown:'zelen',pollard:'zelen'};
 function model(r) {
  const g=new T.Group(),m=r.model,len=r.length||2;
  const put=(geo,color,x=0,y=0,z=0,part='body')=>{
@@ -43,6 +43,141 @@ function model(r) {
     ball(1.7,h+.44,0,.56,.145,.2,iron);ball(1.7,h+.35,0,.51,.1,.18,light,undefined,1);
    }
  }
+ // World coordinates on the two squares share the cadastral axes.
+ if(m==='sidewalk'||m==='tramTrack'){
+  const slab=(poly,y,h,c)=>{
+   const shape=new T.Shape(poly.slice(0,-1).map(([x,z])=>new T.Vector2(x-r.at[0],r.at[1]-z)));
+   const geo=new T.ExtrudeGeometry(shape,{depth:h,bevelEnabled:false,steps:1});
+   put(geo.rotateX(-Math.PI/2),c,0,y,0,'paving');
+  };
+  const course=(line,y,w,h,tones,pitch)=>{
+   for(let i=1;i<line.length;i++){
+    const [x,z]=line[i-1],dx=line[i][0]-x,dz=line[i][1]-z,L=Math.hypot(dx,dz),n=Math.max(1,Math.round(L/pitch));
+    for(let j=0;j<n;j++){
+     const t=(j+.5)/n;
+     box(L/n+.006,h,w,x+dx*t-r.at[0],y,z+dz*t-r.at[1],tones[(i+j)%tones.length],'paving').rotation.y=-Math.atan2(dz,dx);
+    }
+   }
+  };
+  if(m==='sidewalk'){
+   slab(r.footprint,-.041,.165,0xcac0ad);
+   course(r.curb,.124,.23,.041,[0xa69888,0xb7ac9a,0xac9f8d,0xc1b4a1],1.26);
+  }else{
+   slab(r.footprint,-.032,.034,0xb5ab9b);
+   for(const rail of r.rails){
+    course(rail,.009,.138,.018,[0x534d46],48);
+    course(rail,.021,.072,.014,[0x97918a],48);
+   }
+  }
+ }
+ if(['heritageTram','saloon','flatbed','bicycle','pram'].includes(m)){
+  const disk=(x,y,z,radius,depth,color)=>put(new T.CylinderGeometry(radius,radius,depth,16).rotateX(Math.PI/2),color,x,y,z);
+  const spoked=(x,z,R,width)=>{
+   put(new T.TorusGeometry(R-width,width,5,20),0x302f2a,x,R,z);
+   for(let i=0;i<6;i++){
+    const dx=Math.cos(i*Math.PI/6)*(R-width),dy=Math.sin(i*Math.PI/6)*(R-width);
+    rod([x-dx,R-dy,z],[x+dx,R+dy,z],.0075,0xa9a492);
+   }
+   disk(x,R,z,R*.16,.07,iron);
+  };
+  const wheel=(x,z,R)=>{
+   disk(x,R,z,R,.206,0x2d302f);
+   disk(x,R,z,R*.58,.22,0x7d7a6e);disk(x,R,z,R*.26,.24,iron);
+  };
+  const wine=0x803f32,honey=0xdbaf54,paper=0xe6dbbc,slate=0x354e53;
+  if(m==='bicycle'){
+   for(const x of [-.57,.57])spoked(x,0,.353,.028);
+   const axle=[-.57,.354,0],bottom=[-.067,.308,0],seat=[-.208,.88,0],head=[.406,.845,0],fork=[.57,.354,0];
+   for(const [a,b] of [[axle,bottom],[axle,seat],[bottom,seat],[bottom,head],[head,seat],[head,fork],[head,[.362,1.02,0]]])rod(a,b,.021,slate);
+   rod([.362,1.02,-.26],[.362,1.02,.26],.021,iron);
+   for(const k of [-1,1]){
+    rod([.362,1.02,.26*k],[.252,1,.26*k],.023,oak);
+    rod(bottom,[-.067,.31+.114*k,.09*k],.012,iron);
+    box(.092,.022,.094,-.067,.31+.114*k,.115*k,iron);
+   }
+   disk(-.067,.31,0,.096,.033,iron);box(.244,.061,.16,-.223,.92,0,0x673e2c);
+   rod([-.57,.35,0],[-.57,.77,0],.014);box(.42,.035,.16,-.574,.766,0,iron);
+  }
+  if(m==='pram'){
+   for(const k of [-1,1]){
+    for(const x of [-.362,.36])spoked(x,.31*k,.215,.022);
+    rod([-.36,.21,.31*k],[.36,.55,.286*k],.023);
+    rod([.36,.21,.31*k],[-.36,.55,.286*k],.023);
+    rod([.19,.47,.273*k],[.707,.98,.273*k],.022,bronze);
+   }
+   rod([.707,.98,-.273],[.707,.98,.273],.033,oak);
+   box(1,.24,.626,-.052,.634,0,0x795b43);
+   box(1.05,.05,.661,-.052,.769,0,0xd3c2a1);
+   box(.94,.042,.565,-.046,.794,0,paper);
+   const hood=new T.Shape();hood.moveTo(-.56,.79);hood.lineTo(-.56,.95);
+   hood.quadraticCurveTo(-.50,1.28,-.078,1.18);hood.lineTo(-.138,.79);hood.closePath();
+   put(new T.ExtrudeGeometry(hood,{depth:.606,bevelEnabled:false,curveSegments:6}),0x416260,0,0,-.303);
+   for(const k of [-1,1])for(const x of [-.49,-.27,-.11])rod([-.22,.81,k*.309],[x,x<-.45?1.062:1.161,k*.309],.012,0xb7a787);
+  }
+  if(m==='heritageTram'){
+   box(7.43,.345,1.69,0,.433,0,iron);
+   for(const k of [-1,1])for(const x of [-1.57,1.57])wheel(x,.5*k,.328);
+   box(8.69,.294,2.045,0,.74,0,0x374e40);
+   box(8.64,.72,2.046,0,1.195,0,0x355744);
+   box(8.73,.095,2.09,0,1.55,0,honey);
+   box(8.61,1.008,1.99,0,2.094,0,honey);
+   box(8.72,.126,2.052,0,2.596,0,0x916238);
+   box(9.075,.18,2.182,0,2.748,0,0x434a46);
+   box(6.51,.18,1.37,0,2.918,0,0x645e4d);
+   box(6.72,.082,1.55,0,3.048,0,0x494d44);
+   for(const k of [-1,1]){
+    for(let j=-2;j<=2;j++){
+     box(.87,.75,.029,j*1.04,2.115,.998*k,0x30464b);
+     box(.865,.048,.03,j*1.04,2.356,1.01*k,0x987944);
+     box(.903,.034,.022,j*1.04,1.383,1.026*k,honey);
+    }
+    for(const q of [-1,1]){
+     box(.79,1.7,.05,q*3.052,1.664,k*1.024,0x6d462e);
+     box(.59,.744,.026,q*3.052,2.097,k*1.06,glass);
+     box(.705,.72,.034,q*3.898,2.113,k,glass);
+     box(.93,.101,.17,q*3.074,.674,k*1.003,iron);
+     box(.045,.79,.702,k*4.302,2.111,q*.404,glass);
+    }
+    box(.073,.637,1.995,k*4.334,1.203,0,wine);
+    box(.14,.11,1.684,k*4.398,.832,0,iron);
+    ball(k*4.383,1.353,0,.088,.123,.123,light,undefined,1);
+   }
+   box(.672,.13,.426,0,3.158,0,iron);
+   rod([0,3.19,0],[-3.72,4.8,0],.04,iron);
+   rod([-3.72,4.8,-.143],[-3.72,4.8,.143],.052,iron);
+  }
+  if(m==='flatbed'||m==='saloon'){
+   const truck=m==='flatbed',clr=truck?0x667463:0x39464a,L=truck?6.14:4.08,z=truck?.927:.769;
+   for(const k of [-1,1]){
+    for(const x of truck?[-1.826,2.241]:[-1.315,1.324]){
+     const R=truck?.421:.334;
+     wheel(x,z*k,R);
+     put(new T.TorusGeometry(R+.061,.063,5,10,Math.PI),clr,x,R,z*k);
+    }
+    box(truck?3.0:1.75,.075,.27,truck?.206:0,truck?.446:.36,z*k,iron);
+    box(.113,.113,z*2.08,(L/2+.065)*k,.523,0,0x8c8d7f);
+   }
+   box(L,.385,z*1.92,0,truck?.622:.527,0,clr);
+   const cab=truck?1.33:-.286,W=truck?1.404:2.464,H=truck?1.935:1.383;
+   box(W,.628,z*2,cab,H-.624,0,clr);box(W-.13,.632,z*1.87,cab,H,0,0x597079);
+   box(W+.057,.142,z*2.08,cab,H+.347,0,0x292e2d);
+   for(const x of [-1,0,1])for(const k of [-1,1])box(.075,.666,.078,cab+x*(W/2-.078),H,k*z*.934,clr);
+   const start=cab+W/2;
+   box(L/2-start,.519,z*1.55,(L/2+start)/2,H-.607,0,clr);
+   box(.061,.517,1.05,L/2+.025,H-.607,0,iron);
+   for(let j=-3;j<=3;j++)box(.013,.43,.018,L/2+.061,H-.607,j*.132,0xafab9a);
+   for(const k of [-1,1])ball(L/2,H-.522,z*.77*k,.095,.105,.105,light,undefined,1);
+   if(truck){
+    box(3.55,.18,2.075,-1.273,.929,0,oak);
+    for(let i=0;i<3;i++){
+     for(const k of [-1,1])box(3.53,.168,.088,-1.273,1.108+.179*i,.996*k,i%2?0xa38560:0x877557);
+     for(const x of [-3,.454])box(.078,.168,1.907,x,1.108+.179*i,0,0x977955);
+    }
+    for(let j=0;j<5;j++)for(const k of [-1,1])box(.073,.783,.062,-2.962+.833*j,1.297,k*1.067,iron);
+   }else box(.506,.338,1.39,-1.772,.829,0,clr);
+  }
+ }
+
  if(m==='periodPole'){
    pole(0,0,0,.24,.31,.26,stone,10);
    pole(0,0,.24,.42,.22,.185,bronze);
@@ -173,7 +308,9 @@ export function addObservations(scene,data,appearance,redraw) {
    if(!o.isMesh)return;
    const g=o.geometry,vert=g.getAttribute('position'),ix=g.index;
    // Separate mutually exclusive historical samples before merging the geometries.
-   const period=r.comparison?'older':r.zone==='mir'&&r.model!=='column'?'later':'shared';
+   const period=r.comparison||(
+     r.zone==='mir'&&!['column','sidewalk'].includes(r.model)?'mir-common':
+     r.zone==='trh'&&r.refs?.some(id=>id.startsWith('F28-'))?'market':'shared');
    const part=o.userData.part||'body',key=layer+'/'+part+'/'+source+'/'+period;
    if(!geometry.has(key))geometry.set(key,{layer,part,source,period,coords:[],colors:[],ends:[]});
    const batch=geometry.get(key);
@@ -203,9 +340,9 @@ export function addObservations(scene,data,appearance,redraw) {
      const path=ring=>ring.map(([x,z])=>new T.Vector2(x,-z));
      const shape=new T.Shape(path(part[0]));
      for(const hole of part.slice(1))shape.holes.push(new T.Path(path(hole)));
-     const c={zahony:0xad936a,zahrada:0x95ac66,porost:0x69874d,sad:0x9caf69,upravena_plocha:0xb6b78a}[r.kind];
+     const c={svetly_pas:0xc2b59b,zahony:0xad936a,zahrada:0x95ac66,porost:0x69874d,sad:0x9caf69,upravena_plocha:0xb6b78a}[r.kind];
      const o=new T.Mesh(new T.ShapeGeometry(shape).rotateX(-Math.PI/2),new T.MeshBasicMaterial({color:c}));
-     o.position.y=.097;o.userData.part='grass';g.add(o)
+     o.position.y=.097;o.userData.part=r.kind==='svetly_pas'?'paving':'grass';g.add(o)
    }
    storeMesh(g,r,r.canopyPoints?'porost':'zahrady','ortho');
    const box=new T.Box3().setFromObject(g);points.set(r.id,{box,center:box.getCenter(V())});
@@ -223,10 +360,13 @@ export function addObservations(scene,data,appearance,redraw) {
  let groups=[],mode='crowns',quality='all',filter='all',selected=null;
  const outline=new T.Box3Helper(new T.Box3(),0xc98429);outline.visible=false;scene.add(outline);
  function comparedStreet(){
-  return items.get(selected)?.comparison==='starsi-dlazba'&&(filter==='all'||filter==='photo')?110:null;
+  const selectedItem=items.get(selected);
+  return selectedItem?.comparison&&(filter==='all'||filter==='photo')?selectedItem.streetId:null;
  }
  function visible(b){
-  if(b.period!=='shared'&&(b.period==='older')!==!!comparedStreet())return false;
+  const historical=comparedStreet();
+  if(b.period==='mir-common'&&historical===110||b.period==='market'&&historical===111)return false;
+  if(b.period==='starsi-dlazba'&&historical!==110||b.period==='starsi-doprava'&&historical!==111)return false;
   if(b.source==='photo'&&filter==='ortho'||filter==='none'||filter==='photo'&&b.source==='ortho')return false;
   if(b.layer==='doprava'&&!groups.includes('vozidla'))return false;
   if(b.layer==='porost'&&!groups.includes('porost'))return false;
@@ -241,7 +381,7 @@ export function addObservations(scene,data,appearance,redraw) {
   for(const b of batches)b.m.visible=visible(b);
   stands.configure(mode,groups.includes('porost')&&(filter==='all'||filter==='ortho'),quality);
   const p=points.get(selected);
-  outline.visible=!!p&&items.get(selected)?.model!=='squarePaving'&&batches.some(b=>b.m.visible&&b.ends.some(e=>e.record.id===selected));
+  outline.visible=!!p&&!['squarePaving','sidewalk','tramTrack'].includes(items.get(selected)?.model)&&batches.some(b=>b.m.visible&&b.ends.some(e=>e.record.id===selected));
   if(outline.visible)outline.box.copy(p.box).expandByScalar(.24);
   appearance.changed();redraw()
  }
@@ -253,11 +393,15 @@ export function addObservations(scene,data,appearance,redraw) {
   }
   const o=items.get(id),z=data.zones[id]||(o?.model==='squarePaving'?data.zones.mir:null);if(!z&&!o)return null;
   const p=points.get(id),c=z?V(z.at[0],2.3,z.at[1]):p.center.clone();
-  const size=z?z.span:Math.max(14,p.box.getSize(V()).length()*1.45);
+  const size=z?z.span:o.focus||Math.max(14,p.box.getSize(V()).length()*1.45);
   const dir=z?V(.22,1,.65):o.parts?V(.02,1,.21):V(.25,1,.69);
   if(id==='siroka'||o?.zone==='siroka')dir.set(-.86,.94,.52);
   if(o?.zone==='divadlo')dir.set(1,1,.24);
   if(o?.zone==='okruzni')dir.set(-.7,1,.8);
+  if(o?.model==='heritageTram'||o?.model==='tramTrack')dir.set(-.83,.88,-.54);
+  if(o?.model==='sidewalk')dir.set(-.55,1,.47);
+  if(o?.model==='pram'||o?.model==='bicycle')dir.set(-.83,.64,.65);
+  if(o?.model==='flatbed'||o?.model==='saloon')dir.set(.46,.59,1);
   const distance=size*1.34/Math.min(1,aspect);
   return [c,c.clone().addScaledVector(dir.normalize(),distance)]
  }

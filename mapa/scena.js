@@ -1,8 +1,8 @@
-import {addObservations} from './nalezy/modely.js?v=20261221-01';
+import {addObservations} from './nalezy/modely.js?v=20261221-02';
 import {roofModels} from './strechy/modely.js?v=20261120-schema2';
 import {placeFront, schematicFronts} from './pruceli/model.js?v=20261120-schema2';
 import {buildFurniture} from './mobiliar/modely.js?v=20261120-stanoviste1';
-import {cityEnvironment} from './mesto/scena.js?v=20261221-01';
+import {cityEnvironment} from './mesto/scena.js?v=20261221-02';
 import * as T from 'three';
 import {OrbitControls} from './vendor/OrbitControls.js';
 import {publicSpace} from './prostor/scena.js?v=20261120-podzim';
@@ -60,7 +60,7 @@ export function buildMap(canvas, city, houses, catalog, onHouse, onPhoto, onTree
     detailSector=mode==='street'?cityData?.detailCatalog?.sectors.find(r=>r.id===sector):null;
     environment?.focusDetail(detailFocus?.id);
     vehicleFocus=mode==='street'?cityData?.vehicles?.find(v=>v.id===focus):null;
-    selectedStreet=String(id);environment?.configure(groups,plan,survey?.comparedStreet());environment?.setStreet(id,mode==='street');
+    selectedStreet=String(id);environment?.configure(groups,plan,survey?.comparedStreet());environment?.setStreet(id,mode==='street'&&!survey?.comparedStreet());
     if(environment)backgroundRoads.visible=groups.includes('ulice');
   }
   const vegetation=catalog?buildTrees(scene,city,catalog,appearance):null;

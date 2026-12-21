@@ -1,7 +1,7 @@
 const $=id=>document.getElementById(id);
 const local=location.hostname==='127.0.0.1'||location.hostname==='localhost';
 export async function connect(data){
- let res=await fetch('nalezy/nalezy.json?v=20261221-01',{cache:'no-cache'});
+ let res=await fetch('nalezy/nalezy.json?v=20261221-02',{cache:'no-cache'});
  if(!res.ok)throw Error('Chybí průzkum.');
  const d=await res.json();
  if(d.crs.origin5514.join()!==data.crs.origin5514.join())throw Error('Odlišný počátek GIS.');
@@ -29,9 +29,10 @@ export function findings(data,choose,ctx){
  const ord=(a,b)=>a.localeCompare(b,'cs',{numeric:true});
  $('n-summary').textContent='+'+count.trees+' stromů · '+count.photoFeatures+' prvků · '+count.surfaces+' ploch';
  for(const [id,z] of groups)areas.add(new Option(z.name+' ('+d.objects.filter(o=>o.zone===id).length+')',id));
- areas.add(new Option('Zahrady, sady a porosty ('+d.areas.length+')','krajina'));
+ areas.add(new Option('Zahrady, porosty a plochy ('+d.areas.length+')','krajina'));
  areas.add(new Option('Jednotlivé koruny ('+d.trees.length+')','stromy'));
- const vehicles=d.objects.filter(o=>['car','van','bus','scooter','tram'].includes(o.model));
+ const motorOrWheel=new Set(['car','van','bus','scooter','tram','heritageTram','bicycle','pram','flatbed','saloon']);
+ const vehicles=d.objects.filter(o=>motorOrWheel.has(o.model));
  const vehicleChoice=$('vehicle-select'),vehicleButton=$('vehicle-source');
  function vehicleOptions(){
    const group=document.createElement('optgroup');group.label='Z průzkumu fotografií a ortofota';
@@ -59,7 +60,7 @@ export function findings(data,choose,ctx){
    if(z&&mask==='none')mask='all';
    if(o&&((mask==='ortho'&&!o.tile)||(mask==='photo'&&o.tile)||mask==='none'))mask='all';
    let groups=s.cityGroups.slice();
-   if(o&&['car','van','bus','scooter','tram'].includes(o.model)&&!groups.includes('vozidla'))groups.push('vozidla');
+   if(o&&motorOrWheel.has(o.model)&&!groups.includes('vozidla'))groups.push('vozidla');
    if(o?.parts){const g=o.canopyPoints?'porost':'zahrada';if(!groups.includes(g))groups.push(g)}
    choose({view:'street',street:String(o?.streetId||z.streetId),surveyId:id,surveyMask:mask,cityGroups:groups,astraAbove:false});
  }
@@ -90,11 +91,14 @@ export function findings(data,choose,ctx){
     if(nearby.length)counts.push('z toho nových '+nearby.length);
     $('street-counts').textContent=counts.join(' · ');
    }
-   const period=$('n-compare'),early=o?.comparison==='starsi-dlazba';
-   period.hidden=zone!=='mir';period.style.display=period.hidden?'none':'flex';
-   for(const el of period.querySelectorAll('button')){
-     const pressed=early?el.dataset.nPeriod==='mir-31':el.dataset.nPeriod==='mir';
-     el.setAttribute('aria-pressed',String(pressed));
+   const period=$('n-compare'),early=!!o?.comparison,market=zone==='trh';
+   period.hidden=!market&&zone!=='mir';period.style.display=period.hidden?'none':'flex';
+   if(!period.hidden){
+     const choices=market?[['trh','Trh a okolí'],['trh-28','Starší doprava']]:[['mir','Smíšený pohled'],['mir-31','Starší dlažba']];
+     [...period.querySelectorAll('button')].forEach((el,i)=>{
+       el.dataset.nPeriod=choices[i][0];el.textContent=choices[i][1];
+       el.setAttribute('aria-pressed',String(early===(i===1)));
+     });
    }
    const msg=$('n-help');
    msg.textContent='Nálezy zachycují různá léta. Na model nebo značku fotografie můžete kliknout.';
@@ -107,8 +111,8 @@ export function findings(data,choose,ctx){
    const hidden=(o?.canopyPoints||o?.view||['crown','pollard','hedge','shrub'].includes(o?.model))&&(s.vegetation==='off'||s.quality==='distinct');
    msg.textContent=hidden?'Zeleň skrývá nastavení stromů. Zapněte koruny a vypněte filtr „Jen zřetelné stromy“.':o?.reason||o?.note||d.zones[v]?.note||'';
    if(early){
-     $('scale').textContent='Starší dlažba a osvětlení · odhad podle snímků';
-     msg.textContent+=' Srovnání mění dlažbu, stožáry a dopravu na náměstí. Budovy zůstávají ve zvolené vrstvě.';
+     $('scale').textContent=market?'Starší doprava · odhad podle dvou záběrů':'Starší dlažba a osvětlení · odhad podle snímků';
+     msg.textContent+=market?' Pohled spojuje dvě nedatované fotografie. Stánky a vozy tržnice z roku 1975 jsou skryté.':' Srovnání mění dlažbu, stožáry a dopravu. Budovy zůstávají ve zvolené vrstvě.';
    }
    if(o?.streetDistance>50)msg.textContent+=' Nejbližší evidovaná ulice je asi '+Math.round(o.streetDistance)+' m daleko.';
  }
@@ -156,6 +160,7 @@ export function findings(data,choose,ctx){
     link.hidden=!url;link.href=url||'#';
     $('n-kicker').textContent=(s.type==='ortho'?'ORTOFOTO':s.type==='drawing'?'KRESBA':s.localOnly?'FOTOGRAFIE · LIBUŠE':'DOBOVÁ FOTOGRAFIE')+' · '+s.date;
     caption.textContent=n?n.note+' ('+n.confidence+')':s.title;
+    if(rec?.refBox)caption.textContent=rec.title+' · vyznačený výřez';
     if(n?.placementNote)caption.textContent+=' '+n.placementNote;
     $('n-credit').textContent=s.credit+' · Zákres a modelování OpenAI · Codex';
     $('n-check').textContent='SHA-256 '+s.sha256;
@@ -196,7 +201,7 @@ export function findings(data,choose,ctx){
     };
     frame.style.aspectRatio=w+'/'+h;
     let x=0,y=0,width=w,height=h,path='';
-    if(n){const [l,t,r,b]=n.box;path='M'+l+' '+t+'H'+r+'V'+b+'H'+l+'Z'}
+    if(n){const [l,t,r,b]=rec?.refBox||n.box;path='M'+l+' '+t+'H'+r+'V'+b+'H'+l+'Z'}
     else if(field&&!focus)path=field.map(mark).join('');
     else if(focus&&s.corner){
       const convert=project,p=convert(focus.at),verts=focus.measured||[focus.footprint||[]];
