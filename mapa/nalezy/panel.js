@@ -1,7 +1,7 @@
 const $=id=>document.getElementById(id);
 const local=location.hostname==='127.0.0.1'||location.hostname==='localhost';
 export async function connect(data){
- let res=await fetch('nalezy/nalezy.json?v=20261221-08',{cache:'no-cache'});
+ let res=await fetch('nalezy/nalezy.json?v=20261221-09',{cache:'no-cache'});
  if(!res.ok)throw Error('Chybí průzkum.');
  const d=await res.json();
  if(d.crs.origin5514.join()!==data.crs.origin5514.join())throw Error('Odlišný počátek GIS.');
@@ -91,10 +91,10 @@ export function findings(data,choose,ctx){
     if(nearby.length)counts.push('z toho nových '+nearby.length);
     $('street-counts').textContent=counts.join(' · ');
    }
-   const period=$('n-compare'),brew=zone==='pivovar',early=!!o?.comparison&&(!brew||['all','photo'].includes(s.surveyMask)),market=zone==='trh',station=zone==='brana',depot=zone==='nadrazi';
-   period.hidden=!brew&&!depot&&!station&&!market&&zone!=='mir';period.style.display=period.hidden?'none':'flex';
+   const period=$('n-compare'),wide=zone==='siroka',brew=zone==='pivovar',early=(!!o?.comparison||['siroka-01','siroka-02'].includes(v))&&(!brew||['all','photo'].includes(s.surveyMask)),market=zone==='trh',station=zone==='brana',depot=zone==='nadrazi';
+   period.hidden=!wide&&!brew&&!depot&&!station&&!market&&zone!=='mir';period.style.display=period.hidden?'none':'flex';
    if(!period.hidden){
-     const choices=brew?[[ 'pivovar','Porost 1964'],['pivovar-01','Park na fotografii']]:depot?[['nadrazi','Autobusy'],['nadrazi-08','Staré nádraží']]:station?[['brana','Autobusy a okolí'],['brana-14','Tramvaj u Kulové']]:market?[['trh','Trh a okolí'],['trh-28','Starší doprava']]:[['mir','Smíšený pohled'],['mir-31','Starší dlažba']];
+     const choices=wide?[['siroka-04','Kolem 1913'],['siroka-08','Při demolici']]:brew?[[ 'pivovar','Porost 1964'],['pivovar-01','Park na fotografii']]:depot?[['nadrazi','Autobusy'],['nadrazi-08','Staré nádraží']]:station?[['brana','Autobusy a okolí'],['brana-14','Tramvaj u Kulové']]:market?[['trh','Trh a okolí'],['trh-28','Starší doprava']]:[['mir','Smíšený pohled'],['mir-31','Starší dlažba']];
      [...period.querySelectorAll('button')].forEach((el,i)=>{
        el.dataset.nPeriod=choices[i][0];el.textContent=choices[i][1];
        el.setAttribute('aria-pressed',String(early===(i===1)));
@@ -110,7 +110,10 @@ export function findings(data,choose,ctx){
    $('scale').textContent=date?(date+' · přibližná rekonstrukce'):'Nálezy z různých let · pracovní rekonstrukce';
    const hidden=(o?.canopyPoints||o?.view||['paleTree','sapling','fir','crown','pollard','hedge','shrub','brush'].includes(o?.model))&&(s.vegetation==='off'||s.quality==='distinct');
    msg.textContent=hidden?'Zeleň skrývá nastavení stromů. Zapněte koruny a vypněte filtr „Jen zřetelné stromy“.':o?.reason||o?.note||d.zones[v]?.note||'';
-   if(early){
+   if(wide){
+     $('scale').textContent=early?'Při demolici · rok neznámý':'Kolem roku 1913 · podle pohlednice';
+     msg.textContent+=' Přepnutí mění povrch, strom a vybavení u čp. 174. Okolní domy zůstávají ve zvolené vrstvě.';
+   }else if(early){
      $('scale').textContent=brew?'Nedatovaná fotografie · cesty podle plánu 1938':depot?'Staré nádraží · dva nedatované pohledy':station?'III. náměstí · odhad podle nedatovaného snímku':market?'Starší doprava · odhad podle dvou záběrů':'Starší dlažba a osvětlení · odhad podle snímků';
      msg.textContent+=brew?' Dočasně se skryje pouze výplň porostu v parku. Tlačítko Porost 1964 ji vrátí.':depot?' Pohled spojuje průčelí a vzdálenější kolejiště ze dvou nedatovaných snímků. Autobusy a mladší vybavení se dočasně skryjí.':station?' V tomto pohledu se dočasně skryje mladší autobusové stanoviště, jiné vozy a výlep na náměstí.':market?' Pohled spojuje dvě nedatované fotografie. Stánky a vozy tržnice z roku 1975 jsou skryté.':' Srovnání mění dlažbu, stožáry a dopravu. Budovy zůstávají ve zvolené vrstvě.';
    }
@@ -263,6 +266,14 @@ export function findings(data,choose,ctx){
     const dest=$('n-locate');dest.hidden=!!rec||!matches.length;
     // The buses on F12 establish appearance, not identity with one particular roof in 1964.
     dest.onclick=()=>{modal.close();go(!sel.entry&&['F12-1','F12-2'].includes(sel.key)?'nadrazi':matches[0].id)};
+   }
+   // No private scan on the public site. Open its georeferenced plan, keeping the catalogue entry available.
+   if(rec&&choices[0]?.s.localOnly&&rec.compareMaps?.length&&!(local&&location.port==='18763')){
+    const publicIndex=choices.findIndex(x=>x.s.url);
+    if(publicIndex>=0){
+     ref.value=String(publicIndex);
+     $('n-reason').textContent+=' Zobrazen je veřejný mapový podklad. Archivní fotografii lze otevřít v místním atlasu.';
+    }
    }
    ref.onchange=draw;draw();
    if(!modal.open)modal.showModal()

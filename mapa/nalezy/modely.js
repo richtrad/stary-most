@@ -48,7 +48,12 @@ function model(r) {
   const end=len/2+.21;
   for(const a of [-1,1]){
    const x=a*(end-.044);
-   box(.095,1.14,.135,x,r.high+.25,0);
+   if(r.zone==='siroka'){
+    box(.069,1.02,.089,x,r.high+.35,0);
+    if(a<0){
+     for(const y of [0,.68])rod([x,r.high+y,0],[x,r.high+y,.55],.032);
+    }
+   }else box(.095,1.14,.135,x,r.high+.25,0);
    for(const y of [0,.16,.32,.76])rod([x,r.high+y,0],[x-.13*a,r.high+y,0],.048,0xcac1ab);
   }
   for(const y of [0,.16,.32,.76])arc([-end+.16,r.high+y,0],[0,r.high+y-.43,0],[end-.16,r.high+y,0],.014);
@@ -58,7 +63,7 @@ function model(r) {
   box(.075,.73,.147,w+.03,y-.23,0);
   box(len+.16,.065,.09,-.08,y,0);
   rod([w,y-.49,0],[len/2-.19,y,0],.028);
-  for(let j=0;j<5;j++){
+  for(let j=0;j<(r.caps||5);j++){
    const x=w+.31+.305*j;
    pole(x,0,y,y+.19,.024,.021);
    pole(x,0,y+.105,y+.18,.067,.042,0xdedbc8);
@@ -419,6 +424,68 @@ function model(r) {
    }
   }
  }
+ if(m==='fanPaving'){
+  // Clip staggered stone courses to the measured strip. All wedges share five buffers.
+  const tones=[0xafa79c,0xa59f94,0x928e87,0x9d978c,0xb7afa4],tris=tones.map(()=>[]);
+  const half=len/12,R=half*1.28,n=16,dz=.154,top=.049;
+  box(len,.036,r.wide,0,.012,0,0x716c62,'paving');
+  const lift=x=>Math.sqrt(R*R-x*x)-Math.sqrt(R*R-half*half);
+  const clip=z=>Math.max(-r.wide/2,Math.min(r.wide/2,z));
+  for(let fan=0;fan<6;fan++){
+   const cx=(2*fan-5)*half;
+   for(let j=-Math.ceil(R/dz);j*dz<r.wide;j++){
+    const shift=(j+50)%2*.5;
+    for(let i=0;i<n+2*shift;i++){
+     const a=Math.max(0,i-shift)*2*half/n-half+.006,b=Math.min(n,i+1-shift)*2*half/n-half-.006;
+     const l=cx+a,u=cx+b,base=-r.wide/2+j*dz;
+     const p=clip(base+lift(a)+.006),q=clip(base+lift(b)+.006);
+     const s=clip(base+lift(a)+dz-.006),t=clip(base+lift(b)+dz-.006);
+     if(p===s&&q===t)continue;
+     const list=tris[Math.abs(((i*73856093)^(j*19349663)^(fan*104729))%tones.length)];
+     if(s>p)list.push(l,top,p,l,top,s,u,top,q);
+     if(t>q)list.push(u,top,q,l,top,s,u,top,t);
+    }
+   }
+  }
+  for(const [i,t] of tris.entries()){
+   const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(t,3));put(geo,tones[i],0,0,0,'paving');
+  }
+ }
+ if(m==='rubble'||m==='trench'){
+  const torn=m==='trench',tones=[0x93806a,0x796b5f,0xa68a75,0xa59a85,0x7e7668,0x8e7962,0xb1a389];
+  let seed=torn?174:2174;
+  const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
+  const height=(x,z)=>torn ? .038+.055*Math.exp(-((z+.97)**2)*7):.046+
+    (.47+.38*Math.cos(x*1.048)+.18*Math.cos(2.42*x+1))*
+    Math.max(0,1-(2*x/len)**4)*Math.max(0,1-(2*z/r.wide)**2);
+  const nx=torn?36:32,nz=torn?9:13,nodes=[],tri=tones.map(()=>[]);
+  for(let i=0;i<=nx;i++){
+   const row=[];
+   for(let j=0;j<=nz;j++){
+    const edge=!i||i===nx||!j||j===nz;
+    let x=len*((i+(i&&i<nx ? .59*(rand()-.5):0))/nx-.5),z=r.wide*((j+(j&&j<nz ? .65*(rand()-.5):0))/nz-.5);
+    if(!i||i===nx)x-=Math.sign(x)*(.04+.23*rand());
+    if(!j||j===nz)z-=Math.sign(z)*(.02+(torn ? .11:.23)*rand()+.064*Math.cos(x*1.6));
+    if(!torn)z*=1-.14*Math.pow(2*x/len,4);
+    row.push([x,edge ? -.039:height(x,z)+(torn ? .011:.095)*rand(),z]);
+   }
+   nodes.push(row);
+  }
+  for(let i=0;i<nx;i++)for(let j=0;j<nz;j++){
+   const a=nodes[i][j],b=nodes[i+1][j],c=nodes[i+1][j+1],d=nodes[i][j+1];
+   const shade=()=>torn?(j===0||j===7?1:rand()>.21?6:3):Math.floor(rand()*6);
+   tri[shade()].push(...a,...d,...b);tri[shade()].push(...b,...d,...c);
+  }
+  for(const [i,t] of tri.entries())if(t.length){
+   const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(t,3));put(geo,tones[i],0,0,0,'paving');
+  }
+  for(let i=0;i<(torn?52:112);i++){
+   const x=(rand()-.5)*(len-.9),z=(rand()-.5)*(r.wide-.9),r0=(torn ? .04:.082)+rand()*(torn ? .088:.19);
+   const rock=ball(x,height(x,z)+r0*.29,z,r0*1.21,.69*r0,r0,tones[Math.floor(rand()*tones.length)],'paving');
+   rock.rotation.set(rand(),rand()*4,rand());
+  }
+  if(!torn)box(2.61,.083,.32,-.13,1.018,-.14,0xb8a282,'paving').rotation.set(.056,.18,.11);
+ }
  if(m==='yardTracks'){
    // One source and one picking record for the bundle. Simple top faces for the sleepers.
    const sleepers=new T.PlaneGeometry(.225,2.52).rotateX(-Math.PI/2);
@@ -499,6 +566,9 @@ function model(r) {
  if(m==='sidewalk'||m==='tramTrack'){
   const slab=(poly,y,h,c)=>{
    const shape=new T.Shape(poly.slice(0,-1).map(([x,z])=>new T.Vector2(x-r.at[0],r.at[1]-z)));
+   for(const ring of r.measured?.slice(1)||[]){
+    shape.holes.push(new T.Path(ring.slice(0,-1).map(([x,z])=>new T.Vector2(x-r.at[0],r.at[1]-z))));
+   }
    const geo=new T.ExtrudeGeometry(shape,{depth:h,bevelEnabled:false,steps:1});
    put(geo.rotateX(-Math.PI/2),c,0,y,0,'paving');
   };
@@ -830,6 +900,7 @@ function model(r) {
   rod([-.44,1.05,-.36],[-.44,1.05,.36],.035);
   ball(-.55,1.04,0,.116,.094,.1,light,undefined,1);
  }
+ if(m==='longVehicle'&&r.relativeLength)g.scale.x=r.relativeLength;
  g.position.set(r.at[0],(r.zone==='brana'?.135:.079)+(r.up||0),r.at[1]);g.rotation.y=-rad*r.angle;return g;
 }
 // Preserve one picking index per original record after merging by material behaviour.
@@ -843,6 +914,7 @@ export function addObservations(scene,data,appearance,redraw) {
    const g=o.geometry,vert=g.getAttribute('position'),ix=g.index;
    // Separate mutually exclusive historical samples before merging the geometries.
    const period=r.comparison||(
+     r.zone==='siroka'?(['siroka-01','siroka-02'].includes(r.id)?'rozebrana-siroka':'siroka-1913'):
      r.zone==='mir'&&!['column','sidewalk'].includes(r.model)?'mir-common':
      r.zone==='nadrazi'?'depot':
      r.zone==='brana'?'station':
@@ -880,6 +952,9 @@ export function addObservations(scene,data,appearance,redraw) {
   if(r.model==='isolators')center.set(r.at[0],g.position.y+r.high,r.at[1]);
   if(r.model==='coachLamp')center.set(r.at[0]+.33*Math.cos(r.angle*rad),g.position.y+4.41,r.at[1]+.33*Math.sin(r.angle*rad));
   if(r.model==='wireSet')center.set(r.at[0],g.position.y+r.high-.21+.16,r.at[1]);
+  if((r.zone==='siroka'&&r.model==='sidewalk')||r.id==='okruzni-03')center.set(r.at[0],g.position.y+.124,r.at[1]);
+  if(r.id==='siroka-04')center.set(-24.4,g.position.y+.046,-243.69);
+  if(r.model==='fanPaving')center.set(r.at[0],g.position.y+.049,r.at[1]);
   if(r.model==='cobbles')center.set(r.at[0],g.position.y+.046,r.at[1]);
   if(r.spread)center.set(r.at[0],g.position.y+2.55,r.at[1]);
   if(r.model==='poleRack')center.y=g.position.y+9.6;
@@ -895,12 +970,27 @@ export function addObservations(scene,data,appearance,redraw) {
      const path=ring=>ring.map(([x,z])=>new T.Vector2(x,-z));
      const shape=new T.Shape(path(part[0]));
      for(const hole of part.slice(1))shape.holes.push(new T.Path(path(hole)));
-     const c={hriste:0xc9ae87,dvur:0xbdb6a4,voda:0x669ea1,svetly_pas:0xc2b59b,zahony:0xad936a,zahrada:0x95ac66,porost:0x69874d,sad:0x9caf69,upravena_plocha:0xb6b78a}[r.kind];
+     const c={oval:0xbf8767,travnik:0x9cae76,hriste:0xc9ae87,dvur:0xbdb6a4,voda:0x669ea1,svetly_pas:0xc2b59b,zahony:0xad936a,zahrada:0x95ac66,porost:0x69874d,sad:0x9caf69,upravena_plocha:0xb6b78a}[r.kind];
      const o=new T.Mesh(new T.ShapeGeometry(shape).rotateX(-Math.PI/2),new T.MeshBasicMaterial({color:c}));
-     o.position.y=.097;o.userData.part=['hriste','dvur','svetly_pas','voda'].includes(r.kind)?'paving':'grass';g.add(o)
+     o.position.y=.097;o.userData.part=['oval','hriste','dvur','svetly_pas','voda'].includes(r.kind)?'paving':'grass';g.add(o)
+   }
+   if(r.kind==='oval'){
+    // Keep the infield as an independent pickable polygon. Slightly raise the two light track edges.
+    for(const [i,ring] of r.measured.entries()){
+     const pts=ring.slice(0,-1),n=pts.length,out=[];
+     for(let k=0;k<n;k++){
+      const a=pts[(k+n-1)%n],b=pts[(k+1)%n],t=Math.atan2(b[1]-a[1],b[0]-a[0]);
+      const w=i===0 ? .73:-.52;
+      out.push([pts[k][0]+w*Math.sin(t),pts[k][1]-w*Math.cos(t)]);
+     }
+     const make=p=>p.map(([x,z])=>new T.Vector2(x,-z));
+     const rim=new T.Shape(make(i===0?pts:out));rim.holes.push(new T.Path(make(i===0?out:pts)));
+     const o=new T.Mesh(new T.ExtrudeGeometry(rim,{depth:.115,bevelEnabled:false}).rotateX(-Math.PI/2),new T.MeshBasicMaterial({color:0xddc9a9}));
+     o.position.y=.077;o.userData.part='paving';g.add(o)
+    }
    }
    storeMesh(g,r,r.kind==='voda'?'voda':r.canopyPoints?'porost':'zahrady','ortho');
-   const box=new T.Box3().setFromObject(g);points.set(r.id,{box,center:r.kind==='voda'||r.kind==='svetly_pas'?V(r.at[0],.097,r.at[1]):box.getCenter(V())});
+   const box=new T.Box3().setFromObject(g);points.set(r.id,{box,center:r.kind==='oval'||r.kind==='voda'||r.kind==='svetly_pas'?V(r.at[0],.097,r.at[1]):box.getCenter(V())});
  }
  for(const b of geometry.values()){
    const geo=new T.BufferGeometry();
@@ -916,10 +1006,11 @@ export function addObservations(scene,data,appearance,redraw) {
  const outline=new T.Box3Helper(new T.Box3(),0xc98429);outline.visible=false;scene.add(outline);
  function comparedStreet(){
   const selectedItem=items.get(selected);
-  return selectedItem?.comparison&&(filter==='all'||filter==='photo')?selectedItem.streetId:null;
+  return (selectedItem?.comparison||['siroka-01','siroka-02'].includes(selected))&&(filter==='all'||filter==='photo')?selectedItem.streetId:null;
  }
  function visible(b){
   const historical=comparedStreet();
+  if((b.period==='rozebrana-siroka'&&historical!==28)||(b.period==='siroka-1913'&&historical===28))return false;
   if(b.period==='park-pivovar'&&historical!==7)return false;
   if((b.period==='depot'&&historical===128)||(b.period==='stare-nadrazi'&&historical!==128))return false;
   if((b.period==='station'&&historical===112)||(b.period==='tramvaj-treti'&&historical!==112))return false;
@@ -940,7 +1031,7 @@ export function addObservations(scene,data,appearance,redraw) {
   for(const b of batches)b.m.visible=visible(b);
   stands.configure(mode,groups.includes('porost')&&(filter==='all'||filter==='ortho'),quality);
   const p=points.get(selected);
-  outline.visible=!!p&&items.get(selected)?.kind!=='voda'&&selected!=='brana-14'&&!['squarePaving','sidewalk','tramTrack','contactWire','yardTracks','platform','wireSet','cobbles','walk','parterre','footbridge','quay','schoolFence','terrace','brewGate','brewWall'].includes(items.get(selected)?.model)&&batches.some(b=>b.m.visible&&b.ends.some(e=>e.record.id===selected));
+  outline.visible=!!p&&!['voda','oval','travnik'].includes(items.get(selected)?.kind)&&selected!=='brana-14'&&!['squarePaving','sidewalk','tramTrack','contactWire','yardTracks','platform','wireSet','cobbles','fanPaving','trench','rubble','walk','parterre','footbridge','quay','schoolFence','terrace','brewGate','brewWall'].includes(items.get(selected)?.model)&&batches.some(b=>b.m.visible&&b.ends.some(e=>e.record.id===selected));
   if(outline.visible)outline.box.copy(p.box).expandByScalar(.24);
   appearance.changed();redraw()
  }
@@ -1015,6 +1106,19 @@ export function addObservations(scene,data,appearance,redraw) {
   if(o?.id==='sad-06')dir.set(-.76,.72,.24);
   if(o?.rider)dir.set(.35,.235,.89);
   if(o?.model==='longVehicle')dir.set(-.93,.55,.44);
+  if(o?.id==='siroka-04'||o?.id==='siroka-08'){
+   c.set(-20.6,1.6,-244);
+   return [c,c.clone().addScaledVector(V(.21,.98,1).normalize(),33.6/Math.min(1,aspect))];
+  }
+  if(o?.kind==='oval')p.box.getCenter(c);
+  if(o?.zone==='siroka'){
+   if(o.model==='cobbles'||o.model==='sidewalk'||o.model==='trench')dir.set(.275,.76,.76);
+   if(o.model==='rubble')dir.set(.31,.67,1);
+   if(o.model==='wireSet'||o.id==='siroka-11')dir.set(-.83,.19,.59);
+   if(o.id==='siroka-10')dir.set(.79,.12,1);
+  }
+  if(o?.model==='fanPaving')dir.set(-.69,1,.74);
+  if(o?.id==='okruzni-03')dir.set(-.24,1,.78);
   const distance=size*1.34/Math.min(1,aspect);
   return [c,c.clone().addScaledVector(dir.normalize(),distance)]
  }
