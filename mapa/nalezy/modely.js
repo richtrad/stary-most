@@ -5,7 +5,7 @@ import {hasCrowns} from '../vzhled.js';
 
 const rad=Math.PI/180, V=(...p)=>new T.Vector3(...p);
 const iron=0x46534d,bronze=0x476259,stone=0xc6b69b,light=0xffefbc,glass=0x354851,oak=0x855937,green=0x6d9145;
-const kinds={coachLamp:'svetla',postLamp:'svetla',brush:'zelen',periodSconce:'svetla',heritageTram:'doprava',bicycle:'doprava',pram:'doprava',flatbed:'doprava',saloon:'doprava',car:'doprava',bus:'doprava',scooter:'doprava',van:'doprava',tram:'doprava',double:'svetla',lamp:'svetla',lantern:'svetla',wall:'svetla',shrub:'zelen',hedge:'zelen',crown:'zelen',pollard:'zelen'};
+const kinds={railCar:'doprava',fir:'zelen',sapling:'zelen',coachLamp:'svetla',postLamp:'svetla',brush:'zelen',periodSconce:'svetla',heritageTram:'doprava',bicycle:'doprava',pram:'doprava',flatbed:'doprava',saloon:'doprava',car:'doprava',bus:'doprava',scooter:'doprava',van:'doprava',tram:'doprava',double:'svetla',lamp:'svetla',lantern:'svetla',wall:'svetla',shrub:'zelen',hedge:'zelen',crown:'zelen',pollard:'zelen'};
 function model(r) {
  const g=new T.Group(),m=r.model,len=r.length||2;
  const put=(geo,color,x=0,y=0,z=0,part='body')=>{
@@ -160,6 +160,112 @@ function model(r) {
    pole(.42,0,h-.61,h-.31,.116,.184,light,8);
    pole(.42,0,h-.67,h-.59,.06,.148);
    for(const s of [-1,1])rod([.42+s*.117,h-.61,0],[.42+s*.18,h-.31,0],.015);
+ }
+ if(m==='brewGate'||m==='brewWall'){
+  const gate=m==='brewGate',plaster=0xe0d4b8;
+  const pier=(x,great=false)=>{
+   const w=great?.67:.47,h=great?2.85:gate?1.69:2.08;
+   box(w,h,w,x,h/2,0,plaster);
+   box(w+.12,.38,w+.10,x,.19,0,0x948977);
+   box(w+.09,.08,w+.1,x,h-.18,0,0xb5a98e);
+   box(w+.18,.115,w+.18,x,h+.025,0,0xcac1ab);
+   pole(x,0,h+.08,h+.26,(w+.14)*.69,.035,0x908571,4).rotation.y=Math.PI/4;
+  };
+  const wall=(lo,hi,n)=>{
+   const w=(hi-lo)/n,h=gate?1.16:1.75;
+   box(hi-lo,h,.34,(lo+hi)/2,h/2,0,gate?0xb7ad94:plaster);
+   box(hi-lo,.27,.39,(lo+hi)/2,.135,0,0x918877);
+   box(hi-lo,.095,.426,(lo+hi)/2,h,0,0xe3dbc9);
+   if(gate){
+    box(hi-lo,.066,.062,(lo+hi)/2,h+.54,0,iron);
+    const count=Math.ceil((hi-lo)/.52);
+    for(let i=0;i<count;i++)box(.026,.55,.026,lo+(i+.5)*(hi-lo)/count,h+.27,0,iron);
+   }
+   for(let i=0;i<=n;i++)if(!gate||Math.abs(lo+i*w)>4.8)pier(lo+i*w);
+  };
+  if(!gate)wall(-len/2+.38,len/2-.38,11);
+  else{
+   wall(-len/2+.38,-4.5,6);wall(2.54,len/2-.38,7);
+   for(const x of [-4.5,-2.54,2.54])pier(x,true);
+   const leaf=(lo,hi,s)=>{
+    const x=(lo+hi)/2,w=hi-lo;
+    for(const y of [.21,.47,1.96,2.21])box(w,.058,.068,x,y,0,iron);
+    box(.108,2.25,.094,x+s*w*.49,1.18,0,iron);
+    const n=Math.ceil(w/.192);
+    for(let i=0;i<n;i++){
+     const a=lo+w*(i+.5)/n;
+     box(.033,2.24,.037,a,1.23,0,iron);
+     pole(a,0,2.345,2.49,.062,0,bronze,4);
+    }
+    rod([lo,.51,0],[hi,1.95,0],.023);
+   };
+   leaf(-4.18,-2.89,1);leaf(-2.2,-.04,1);leaf(.04,2.2,-1);
+  }
+ }
+ if(m==='walk'){
+  const contour=ring=>ring.slice(0,-1).map(([x,z])=>new T.Vector2(x-r.at[0],r.at[1]-z));
+  const outline=new T.Shape(contour(r.measured[0]));
+  // Keep the 1938 lawns continuous across the edge of the later mapped stand.
+  put(new T.ShapeGeometry(outline).rotateX(-Math.PI/2),0x92ad69,0,.029,0,'grass');
+  for(const hole of r.measured.slice(1))outline.holes.push(new T.Path(contour(hole)));
+  put(new T.ShapeGeometry(outline).rotateX(-Math.PI/2),0xdbcdae,0,.063,0,'paving');
+ }
+ if(m==='parterre'){
+  // Concentric rings on the photograph. The path itself has a corresponding hole.
+  pole(0,0,.03,.096,5.1,5.1,0x8e704d,48,'paving');
+  pole(0,0,.096,.178,4.89,4.89,0x46603c,48,'grass');
+  pole(0,0,.178,.211,4.05,4.05,0xf2e5c4,48,'paving');
+  pole(0,0,.211,.242,3.54,3.54,0x739451,48,'grass');
+  for(let i=0;i<42;i++){
+   const a=2*Math.PI*i/42;
+   ball(Math.sin(a)*4.48,.20,Math.cos(a)*4.48,.45,.215,.45,i%4?0x4c7039:0x608044,'leaf');
+  }
+ }
+ if(m==='fir'){
+  const h=r.height;
+  pole(0,0,0,h,.11,.015,oak);
+  for(let i=0;i<5;i++){
+   const w=h*(.34-.049*i);
+   pole(0,0,h*(.12+i*.136),h*(.5+i*.136),w,.035,[0x355a40,0x436645,0x446e49,0x557c50,0x648350][i],9,'evergreen').rotation.y=.47*i;
+  }
+ }
+ if(m==='sapling'){
+  const h=r.height;
+  pole(0,0,0,h*.78,.089,.045,oak,7);
+  for(let i=0;i<6;i++){
+   const x=Math.cos(i*2.4),z=Math.sin(i*2.4),y=h*(.68+i*.034);
+   rod([0,h*.49,0],[x*.65,y,z*.66],.045,oak);
+   rod([x*.49,y-.23,z*.52],[x*.76,y+.54,z*.8],.018,oak,'twig');
+   ball(x*.54,y+.08,z*.52,.79,h*.184,.77,i%2?0x7d9952:0x72954c,'leaf',1);
+  }
+  pole(.21,0,0,2.1,.048,.045,0x967456,6);
+  box(.27,.073,.115,.1,1.87,0,iron);
+ }
+ if(m==='parkPole'){
+  pole(0,0,0,7.88,.153,.079,0x66503b);
+  for(const y of [6.97,7.55]){
+   box(.09,.11,1.35,0,y,0,iron);
+   for(const z of [-.57,-.29,.29,.57])pole(0,z,y+.045,y+.23,.07,.043,0xe9e0ca,6);
+  }
+ }
+ if(m==='railCar'){
+  // Covered wagon silhouette only. Its cargo, inscriptions and exact class are unknown.
+  const body=len-.75,wood=0x875b46;
+  box(len-.28,.24,2.53,0,.99,0,iron);
+  box(body,2.17,2.63,0,2.18,0,wood);
+  for(const side of [-1,1]){
+   const z=side*1.34;
+   box(2.52,2.08,.055,0,2.17,z,0x95684c);
+   for(const x of [-body/2+.06,-3,-1.31,1.31,3,body/2-.06])box(.103,2.21,.069,x,2.18,z,0x504e43);
+   for(const y of [1.12,3.2])box(body,.095,.09,0,y,z,iron);
+   for(const x of [-body/2,body/2])box(.4,.13,.14,x,.98,side*.95,iron);
+   for(const x of [-2.84,2.84]){
+    put(new T.CylinderGeometry(.445,.445,.13,12),0x323532,x,.445,side*.717).rotation.x=Math.PI/2;
+    box(.94,.21,.23,x,.57,side*.988,iron);
+   }
+   box(body+.18,.142,1.04,0,3.403,side*.91,0xbab9af).rotation.x=side*.19;
+  }
+  box(body+.18,.15,.86,0,3.497,0,0xd3cfc0);
  }
  if(m==='yardTracks'){
    // One source and one picking record for the bundle. Simple top faces for the sleepers.
@@ -593,6 +699,10 @@ export function addObservations(scene,data,appearance,redraw) {
   const g=model(r);storeMesh(g,r,kinds[r.model]||'mesto',r.tile?'ortho':'photo');
   const box=new T.Box3().setFromObject(g);
   const center=box.getCenter(V());
+  if(r.model==='walk')center.set(r.at[0],g.position.y+.063,r.at[1]);
+  if(r.model==='brewGate')center.set(r.at[0],g.position.y+2.21,r.at[1]);
+  if(r.model==='parkPole')center.set(r.at[0],g.position.y+6.97,r.at[1]);
+  if(r.id==='sever-03')center.set(r.at[0]-19.5,g.position.y+.218,r.at[1]-30.6);
   if(r.model==='isolators')center.set(r.at[0],g.position.y+r.high,r.at[1]);
   if(r.model==='coachLamp')center.set(r.at[0]+.33*Math.cos(r.angle*rad),g.position.y+4.41,r.at[1]+.33*Math.sin(r.angle*rad));
   if(r.model==='wireSet')center.set(r.at[0],g.position.y+r.high-.21+.16,r.at[1]);
@@ -636,6 +746,7 @@ export function addObservations(scene,data,appearance,redraw) {
  }
  function visible(b){
   const historical=comparedStreet();
+  if(b.period==='park-pivovar'&&historical!==7)return false;
   if((b.period==='depot'&&historical===128)||(b.period==='stare-nadrazi'&&historical!==128))return false;
   if((b.period==='station'&&historical===112)||(b.period==='tramvaj-treti'&&historical!==112))return false;
   if(b.period==='mir-common'&&historical===110||b.period==='market'&&historical===111)return false;
@@ -655,7 +766,7 @@ export function addObservations(scene,data,appearance,redraw) {
   for(const b of batches)b.m.visible=visible(b);
   stands.configure(mode,groups.includes('porost')&&(filter==='all'||filter==='ortho'),quality);
   const p=points.get(selected);
-  outline.visible=!!p&&items.get(selected)?.kind!=='voda'&&selected!=='brana-14'&&!['squarePaving','sidewalk','tramTrack','contactWire','yardTracks','platform','wireSet','cobbles'].includes(items.get(selected)?.model)&&batches.some(b=>b.m.visible&&b.ends.some(e=>e.record.id===selected));
+  outline.visible=!!p&&items.get(selected)?.kind!=='voda'&&selected!=='brana-14'&&!['squarePaving','sidewalk','tramTrack','contactWire','yardTracks','platform','wireSet','cobbles','walk','parterre','brewGate','brewWall'].includes(items.get(selected)?.model)&&batches.some(b=>b.m.visible&&b.ends.some(e=>e.record.id===selected));
   if(outline.visible)outline.box.copy(p.box).expandByScalar(.24);
   appearance.changed();redraw()
  }
@@ -683,6 +794,13 @@ export function addObservations(scene,data,appearance,redraw) {
   if(o?.zone==='nadrazi'&&o.model==='bus')dir.set(.35,.76,1);
   if(o?.model==='platform')dir.set(1,.73,.32);
   if(o?.model==='stairs')dir.set(1,.57,.53);
+  if(id==='sladovna')dir.set(.84,1.35,.35);
+  if(o?.zone==='sladovna')dir.set(1,.36,.15);
+  if(id==='pivovar'||o?.zone==='pivovar')dir.set(-.42,.84,.83);
+  if(o?.model==='walk'){p.box.getCenter(c);dir.set(-.38,1,.48)}
+  if(o?.model==='parkPole'){c.y=4.4;dir.set(-.84,.45,.34)}
+  if(o?.model==='railCar')dir.set(.92,.56,-.39);
+  if(o?.id==='sever-03')p.box.getCenter(c);
   if(o?.model==='periodSconce')dir.set(.04,.21,1);
   if(o?.model==='yardTracks'||o?.model==='yardPole')dir.set(.93,.54,-.68);
   if(id==='nadrazni'){dir.set(-.23,.14,1);c.y=5.55}

@@ -26,7 +26,19 @@ export function cityEnvironment(scene,data,invalidate,appearance) {
   const meshes=[];
   const bridges=buildBridges(data.surfaces.filter(r=>r.kind==='most'));scene.add(bridges.root);
   const surveyedStands=data.surfaces.filter(r=>r.canopySurvey);
-  const stands=buildCanopyStands(surveyedStands,appearance);scene.add(stands.root);
+  // The earlier park replaces only the illustrative fill. Independently mapped trees stay in place.
+  const limit=data.survey?.zones.pivovar?.clearRing;
+  const insidePark=p=>!!limit&&inside(p,limit);
+  const splitStand=inside=>surveyedStands.map(r=>({...r,canopyPoints:(r.canopyPoints||[]).filter(p=>insidePark(p)===inside)})).filter(r=>r.canopyPoints.length);
+  const stands=buildCanopyStands(splitStand(false),appearance);scene.add(stands.root);
+  const parkFill=buildCanopyStands(splitStand(true),appearance);scene.add(parkFill.root);
+  let parkEarlier=false;
+  const reportStands=project=>{
+    const report=stands.inspect(project);
+    report.illustrativeCrowns+=parkFill.inspect().illustrativeCrowns;
+    report.groups=new Set(surveyedStands.map(r=>r.canopyGroupId)).size;
+    return report;
+  };
   const details=buildSmallFeatures(data.details||[],appearance);scene.add(details.root);
   const vehicles=buildVehicles(data.vehicles||[]);scene.add(vehicles.root);
   const materials=Object.fromEntries(Object.entries(colors).map(([kind,color])=>[kind,new T.MeshBasicMaterial({color,side:T.DoubleSide,toneMapped:false})]));
@@ -91,11 +103,13 @@ export function cityEnvironment(scene,data,invalidate,appearance) {
     details.configure([...active]);
     canopy.visible=showPlan&&hasCrowns(mode)&&quality!=='distinct'&&active.has('porost');
     stands.configure(mode,active.has('porost'),quality);
+    parkFill.configure(mode,!parkEarlier&&active.has('porost'),quality);
     invalidate();
   }
   function configure(groups,plan,comparison=null){
     const key=groups.join(',')+plan+':'+comparison;
-    for(const obj of vehicles.models)obj.visible=obj.userData.item.streetId!==comparison;
+    parkEarlier=comparison===7;
+    for(const obj of vehicles.models)obj.visible=parkEarlier||obj.userData.item.streetId!==comparison;
     if(configure.key===key)return;
     configure.key=key;active=new Set(groups);showPlan=plan;visibility();
   }
@@ -122,12 +136,12 @@ export function cityEnvironment(scene,data,invalidate,appearance) {
     const vehicle=carHit&&vehicles.models.some(m=>m.visible&&m.userData.item.id===carHit.id)?carHit:null, detail=details.pick(ray);
     const hit=ray.intersectObjects(meshes.filter(m=>m.visible),false)[0];
     const leaf=canopy.visible?ray.intersectObject(canopy)[0]:null;
-    const candidates=[vehicle,detail,bridges.pick(ray),stands.pick(ray),hit&&{id:hit.object.userData.item.id,distance:hit.distance},leaf&&{id:woods[leaf.instanceId].record.id,distance:leaf.distance}].filter(Boolean);
+    const candidates=[vehicle,detail,bridges.pick(ray),stands.pick(ray),parkFill.pick(ray),hit&&{id:hit.object.userData.item.id,distance:hit.distance},leaf&&{id:woods[leaf.instanceId].record.id,distance:leaf.distance}].filter(Boolean);
     if(candidates.length)return candidates.sort((a,b)=>a.distance-b.distance)[0];
     return null;
   }
   return {configure,setStreet,frame,pick,focusDetail:id=>{details.focus(id);invalidate()},
     treeStyle(next,nextQuality='all'){if(next!==mode||nextQuality!==quality){mode=next;quality=nextQuality;visibility()}},
-    inspect:project=>({details:details.inspect(project),vehicles:{...vehicles.inspect(project),visible:vehicles.root.visible?vehicles.models.filter(m=>m.visible).length:0},bridges:bridges.inspect(project),features:items.size,photos:data.photos.length,visible:meshes.filter(m=>m.visible).length,plan50:showPlan,woodlandFacets:woods.length,stands:stands.inspect(project),street:streetId})
+    inspect:project=>({details:details.inspect(project),vehicles:{...vehicles.inspect(project),visible:vehicles.root.visible?vehicles.models.filter(m=>m.visible).length:0},bridges:bridges.inspect(project),features:items.size,photos:data.photos.length,visible:meshes.filter(m=>m.visible).length,plan50:showPlan,woodlandFacets:woods.length,stands:reportStands(project),parkFill:parkFill.inspect(project),street:streetId})
   };
 }

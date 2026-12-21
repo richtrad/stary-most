@@ -1,7 +1,7 @@
 const $=id=>document.getElementById(id);
 const local=location.hostname==='127.0.0.1'||location.hostname==='localhost';
 export async function connect(data){
- let res=await fetch('nalezy/nalezy.json?v=20261221-05',{cache:'no-cache'});
+ let res=await fetch('nalezy/nalezy.json?v=20261221-06',{cache:'no-cache'});
  if(!res.ok)throw Error('Chybí průzkum.');
  const d=await res.json();
  if(d.crs.origin5514.join()!==data.crs.origin5514.join())throw Error('Odlišný počátek GIS.');
@@ -31,7 +31,7 @@ export function findings(data,choose,ctx){
  for(const [id,z] of groups)areas.add(new Option(z.name+' ('+d.objects.filter(o=>o.zone===id).length+')',id));
  areas.add(new Option('Zahrady, porosty a plochy ('+d.areas.length+')','krajina'));
  areas.add(new Option('Jednotlivé koruny ('+d.trees.length+')','stromy'));
- const motorOrWheel=new Set(['car','van','bus','scooter','tram','heritageTram','bicycle','pram','flatbed','saloon']);
+ const motorOrWheel=new Set(['railCar','car','van','bus','scooter','tram','heritageTram','bicycle','pram','flatbed','saloon']);
  const vehicles=d.objects.filter(o=>motorOrWheel.has(o.model));
  const vehicleChoice=$('vehicle-select'),vehicleButton=$('vehicle-source');
  function vehicleOptions(){
@@ -91,10 +91,10 @@ export function findings(data,choose,ctx){
     if(nearby.length)counts.push('z toho nových '+nearby.length);
     $('street-counts').textContent=counts.join(' · ');
    }
-   const period=$('n-compare'),early=!!o?.comparison,market=zone==='trh',station=zone==='brana',depot=zone==='nadrazi';
-   period.hidden=!depot&&!station&&!market&&zone!=='mir';period.style.display=period.hidden?'none':'flex';
+   const period=$('n-compare'),brew=zone==='pivovar',early=!!o?.comparison&&(!brew||['all','photo'].includes(s.surveyMask)),market=zone==='trh',station=zone==='brana',depot=zone==='nadrazi';
+   period.hidden=!brew&&!depot&&!station&&!market&&zone!=='mir';period.style.display=period.hidden?'none':'flex';
    if(!period.hidden){
-     const choices=depot?[['nadrazi','Autobusy'],['nadrazi-08','Staré nádraží']]:station?[['brana','Autobusy a okolí'],['brana-14','Tramvaj u Kulové']]:market?[['trh','Trh a okolí'],['trh-28','Starší doprava']]:[['mir','Smíšený pohled'],['mir-31','Starší dlažba']];
+     const choices=brew?[[ 'pivovar','Porost 1964'],['pivovar-01','Park na fotografii']]:depot?[['nadrazi','Autobusy'],['nadrazi-08','Staré nádraží']]:station?[['brana','Autobusy a okolí'],['brana-14','Tramvaj u Kulové']]:market?[['trh','Trh a okolí'],['trh-28','Starší doprava']]:[['mir','Smíšený pohled'],['mir-31','Starší dlažba']];
      [...period.querySelectorAll('button')].forEach((el,i)=>{
        el.dataset.nPeriod=choices[i][0];el.textContent=choices[i][1];
        el.setAttribute('aria-pressed',String(early===(i===1)));
@@ -108,11 +108,16 @@ export function findings(data,choose,ctx){
    $('place').textContent=title;$('street-name').textContent=d.zones[zone]?.name||title;
    const date=o?.tile?'Ortofoto 1964':o?.refs?.length?source[d.notes[o.refs[0]].source].date:null;
    $('scale').textContent=date?(date+' · přibližná rekonstrukce'):'Nálezy z různých let · pracovní rekonstrukce';
-   const hidden=(o?.canopyPoints||o?.view||['crown','pollard','hedge','shrub','brush'].includes(o?.model))&&(s.vegetation==='off'||s.quality==='distinct');
+   const hidden=(o?.canopyPoints||o?.view||['sapling','fir','crown','pollard','hedge','shrub','brush'].includes(o?.model))&&(s.vegetation==='off'||s.quality==='distinct');
    msg.textContent=hidden?'Zeleň skrývá nastavení stromů. Zapněte koruny a vypněte filtr „Jen zřetelné stromy“.':o?.reason||o?.note||d.zones[v]?.note||'';
    if(early){
-     $('scale').textContent=depot?'Staré nádraží · dva nedatované pohledy':station?'III. náměstí · odhad podle nedatovaného snímku':market?'Starší doprava · odhad podle dvou záběrů':'Starší dlažba a osvětlení · odhad podle snímků';
-     msg.textContent+=depot?' Pohled spojuje průčelí a vzdálenější kolejiště ze dvou nedatovaných snímků. Autobusy a mladší vybavení se dočasně skryjí.':station?' V tomto pohledu se dočasně skryje mladší autobusové stanoviště, jiné vozy a výlep na náměstí.':market?' Pohled spojuje dvě nedatované fotografie. Stánky a vozy tržnice z roku 1975 jsou skryté.':' Srovnání mění dlažbu, stožáry a dopravu. Budovy zůstávají ve zvolené vrstvě.';
+     $('scale').textContent=brew?'Nedatovaná fotografie · cesty podle plánu 1938':depot?'Staré nádraží · dva nedatované pohledy':station?'III. náměstí · odhad podle nedatovaného snímku':market?'Starší doprava · odhad podle dvou záběrů':'Starší dlažba a osvětlení · odhad podle snímků';
+     msg.textContent+=brew?' Dočasně se skryje pouze výplň porostu v parku. Tlačítko Porost 1964 ji vrátí.':depot?' Pohled spojuje průčelí a vzdálenější kolejiště ze dvou nedatovaných snímků. Autobusy a mladší vybavení se dočasně skryjí.':station?' V tomto pohledu se dočasně skryje mladší autobusové stanoviště, jiné vozy a výlep na náměstí.':market?' Pohled spojuje dvě nedatované fotografie. Stánky a vozy tržnice z roku 1975 jsou skryté.':' Srovnání mění dlažbu, stožáry a dopravu. Budovy zůstávají ve zvolené vrstvě.';
+   }
+   if(brew&&!early){
+    $('scale').textContent='Park u pivovaru · porost podle ortofota 1964';
+    if(o?.comparison)msg.textContent='Pro zobrazení starší úpravy zvolte Park na fotografii.';
+    if(!s.cityGroups.includes('porost')||s.vegetation==='off'||s.quality==='distinct')msg.textContent+=' Zobrazení porostu závisí na nastavení zeleně a filtru stromů.';
    }
    if(o?.streetDistance>50)msg.textContent+=' Nejbližší evidovaná ulice je asi '+Math.round(o.streetDistance)+' m daleko.';
  }
@@ -125,7 +130,8 @@ export function findings(data,choose,ctx){
  for(const s of fields){
   const found=[...all.values()].filter(r=>r.tile===s.key);
   const extra=[...all.values()].filter(r=>r.alsoTiles?.includes(s.key));
-  fieldRecords.set(s.key,found.concat(extra));
+  // A vehicle is selectable even inside the footprint of a road or track bundle.
+  fieldRecords.set(s.key,found.concat(extra).sort((a,b)=>Number(motorOrWheel.has(b.model))-Number(motorOrWheel.has(a.model))));
   const el=document.createElement('button');el.type='button';el.dataset.field=s.key;
   const n=document.createElement('small');n.textContent=String(found.length);
   el.textContent=s.key;el.append(n);
@@ -168,7 +174,7 @@ export function findings(data,choose,ctx){
     let url=s.url;
     const link=$('n-root');
     link.hidden=!url;link.href=url||'#';
-    $('n-kicker').textContent=(s.type==='plan'?'ORIENTAČNÍ PLÁN':s.type==='ortho'?'ORTOFOTO':s.type==='drawing'?'KRESBA':s.localOnly?'FOTOGRAFIE · LIBUŠE':'DOBOVÁ FOTOGRAFIE')+' · '+s.date;
+    $('n-kicker').textContent=(s.type==='plan'?'PLÁN':s.type==='ortho'?'ORTOFOTO':s.type==='drawing'?'KRESBA':s.localOnly?'FOTOGRAFIE · LIBUŠE':'DOBOVÁ FOTOGRAFIE')+' · '+s.date;
     caption.textContent=n?n.note+' ('+n.confidence+')':s.title;
     if(rec?.refBox&&n)caption.textContent=rec.title+' · vyznačený výřez';
     if(n?.placementNote)caption.textContent+=' '+n.placementNote;
@@ -210,8 +216,17 @@ export function findings(data,choose,ctx){
       const [x,y]=project(t.at);
       return Math.hypot(a-x,b-y)<=Math.max(7,(t.diameter||6)*1.2);
      });
-     if(exact>=0)index=exact;
-     else for(const [i,t] of field.entries()){
+     // At full-tile scale a car is only one CSS pixel wide. Allow for pointer rounding over the road or track bundle.
+     if(exact<0||field[exact].parts||field[exact].model==='yardTracks'){
+      let radius=Math.min(5*w/rect.width,5.8*scale);
+      for(const [i,t] of field.entries()){
+       if(!motorOrWheel.has(t.model))continue;
+       const [x,y]=project(t.at),dist=Math.hypot(x-a,y-b);
+       if(dist<radius){index=i;radius=dist}
+      }
+     }
+     if(index<0&&exact>=0)index=exact;
+     if(index<0)for(const [i,t] of field.entries()){
       const [x,y]=project(t.at),dist=Math.hypot(a-x,b-y);
       if(dist<closest){index=i;closest=dist}
      }
@@ -223,7 +238,7 @@ export function findings(data,choose,ctx){
     else if(field&&!focus)path=field.map(mark).join('');
     else if(focus&&s.bounds){
       path=mark(focus);
-      if(!focus.tile){
+      if(!focus.tile||motorOrWheel.has(focus.model)){
        const [a,b]=project(focus.at),k=23;
        path+='M'+(a-k)+' '+b+'h12m22 0h12M'+a+' '+(b-k)+'v12m0 22v12';
       }
@@ -232,8 +247,8 @@ export function findings(data,choose,ctx){
       const convert=project,p=convert(focus.at),verts=focus.measured||[focus.footprint||[]];
       path=mark(focus);
       const pts=verts.flat().map(convert),xs=pts.map(a=>a[0]),ys=pts.map(a=>a[1]);
-      const X=Math.max(...xs,p[0]),Y=Math.max(...ys,p[1]),a=Math.min(...xs,p[0]),b=Math.min(...ys,p[1]);
-      width=Math.min(w,Math.max(145,(X-a)*1.32,(Y-b)*1.8));height=width*.69;
+      const X=Math.min(w,Math.max(...xs,p[0])),Y=Math.min(h,Math.max(...ys,p[1])),a=Math.max(0,Math.min(...xs,p[0])),b=Math.max(0,Math.min(...ys,p[1]));
+      width=Math.min(w,Math.max(145,(X-a)*1.32,(Y-b)*1.8));height=Math.min(h,Math.max(width*.69,(Y-b)*1.24));
       x=Math.max(0,Math.min(w-width,(a+X-width)*.5));y=Math.max(0,Math.min(h-height,(b+Y-height)*.5));
       frame.style.aspectRatio=width+'/'+height;
     }
