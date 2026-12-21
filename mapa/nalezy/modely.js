@@ -5,7 +5,7 @@ import {hasCrowns} from '../vzhled.js';
 
 const rad=Math.PI/180, V=(...p)=>new T.Vector3(...p);
 const iron=0x46534d,bronze=0x476259,stone=0xc6b69b,light=0xffefbc,glass=0x354851,oak=0x855937,green=0x6d9145;
-const kinds={periodSconce:'svetla',heritageTram:'doprava',bicycle:'doprava',pram:'doprava',flatbed:'doprava',saloon:'doprava',car:'doprava',bus:'doprava',scooter:'doprava',van:'doprava',tram:'doprava',double:'svetla',lamp:'svetla',lantern:'svetla',wall:'svetla',shrub:'zelen',hedge:'zelen',crown:'zelen',pollard:'zelen'};
+const kinds={coachLamp:'svetla',postLamp:'svetla',brush:'zelen',periodSconce:'svetla',heritageTram:'doprava',bicycle:'doprava',pram:'doprava',flatbed:'doprava',saloon:'doprava',car:'doprava',bus:'doprava',scooter:'doprava',van:'doprava',tram:'doprava',double:'svetla',lamp:'svetla',lantern:'svetla',wall:'svetla',shrub:'zelen',hedge:'zelen',crown:'zelen',pollard:'zelen'};
 function model(r) {
  const g=new T.Group(),m=r.model,len=r.length||2;
  const put=(geo,color,x=0,y=0,z=0,part='body')=>{
@@ -17,6 +17,97 @@ function model(r) {
  const rod=(a,b,t,c=iron,part)=>{const u=V(...a),v=V(...b),dir=v.clone().sub(u);
    const p=put(new T.CylinderGeometry(t*.9,t,dir.length(),6),c,...u.lerp(v,.5).toArray(),part);p.quaternion.setFromUnitVectors(V(0,1,0),dir.normalize());return p};
  const arc=(a,b,c,t=.035,mat=iron)=>{const pts=new T.QuadraticBezierCurve3(V(...a),V(...b),V(...c)).getPoints(7);for(let i=1;i<pts.length;i++)rod(pts[i-1].toArray(),pts[i].toArray(),t,mat)};
+ if(m==='postLamp'||m==='coachLamp'){
+  const wall=m==='coachLamp',h=wall?4.1:4.34,x=wall?.33:0;
+  if(wall){
+   const w=-len/2-.16;
+   box(.065,.78,.15,w+.028,h-.28,0);
+   rod([w,h-.31,0],[x,h-.31,0],.041);
+   arc([w,h-.65,0],[w+.28,h-.45,0],[x,h-.31,0],.033);
+   arc([w+.1,h-.31,0],[w+.11,h+.09,0],[w+.44,h-.1,0],.024);
+   arc([w+.44,h-.1,0],[w+.56,h-.29,0],[w+.35,h-.26,0],.024);
+   rod([w,h-.12,0],[w+.11,h-.31,0],.021);
+  }else{
+   pole(0,0,0,.24,.25,.215);pole(0,0,.24,1.05,.17,.12,bronze);
+   pole(0,0,1.05,h-.29,.088,.05);
+   for(const y of [.23,.96,1.08,h-.55])pole(0,0,y,y+.095,y<2?.17:.092,y<2?.17:.092,bronze);
+  }
+  pole(x,0,h-.33,h-.15,.052,.082);
+  pole(x,0,h-.15,h,.07,.224,iron,6);
+  pole(x,0,h-.02,h+.06,.232,.238,bronze,6);
+  pole(x,0,h+.06,h+.61,.197,.278,0xffe6aa,6);
+  for(let k=0;k<6;k++){
+   const a=k*Math.PI/3,dx=Math.sin(a),dz=Math.cos(a);
+   rod([x+.196*dx,h+.03,.196*dz],[x+.28*dx,h+.62,.28*dz],.023);
+  }
+  pole(x,0,h+.6,h+.66,.302,.309,iron,6);
+  pole(x,0,h+.66,h+.84,.309,.083,bronze,6);
+  pole(x,0,h+.84,h+.97,.076,.064);ball(x,h+1.01,0,.075,.08,.075,bronze);
+ }
+ if(m==='wireSet'){
+  const end=len/2+.21;
+  for(const a of [-1,1]){
+   const x=a*(end-.044);
+   box(.095,1.14,.135,x,r.high+.25,0);
+   for(const y of [0,.16,.32,.76])rod([x,r.high+y,0],[x-.13*a,r.high+y,0],.048,0xcac1ab);
+  }
+  for(const y of [0,.16,.32,.76])arc([-end+.16,r.high+y,0],[0,r.high+y-.43,0],[end-.16,r.high+y,0],.014);
+ }
+ if(m==='isolators'){
+  const w=-len/2-.16,y=r.high;
+  box(.075,.73,.147,w+.03,y-.23,0);
+  box(len+.16,.065,.09,-.08,y,0);
+  rod([w,y-.49,0],[len/2-.19,y,0],.028);
+  for(let j=0;j<5;j++){
+   const x=w+.31+.305*j;
+   pole(x,0,y,y+.19,.024,.021);
+   pole(x,0,y+.105,y+.18,.067,.042,0xdedbc8);
+   pole(x,0,y+.18,y+.248,.055,.038,0xf5ebca);
+  }
+ }
+ if(m==='cobbles'){
+  // Slightly offset courses in a single shallow pavement. Batch one triangle list per tone.
+  box(len,.036,r.wide,0,.012,0,0x897f70,'paving');
+  const tones=[0xa59c8d,0xb0a897,0xb3a99b,0xaea594,0xb2a58f],tris=tones.map(()=>[]);
+  const rows=Math.round(len/.238),cols=Math.round(r.wide/.285),dz=r.wide/cols;
+  for(let i=0;i<rows;i++){
+   const a=-len/2+i*len/rows+.011,b=a+len/rows-.022,offset=i%2*.5;
+   for(let j=0;j<cols+2*offset;j++){
+    const c=-r.wide/2+Math.max(0,j-offset)*dz+.01,d=-r.wide/2+Math.min(cols,j+1-offset)*dz-.01;
+    const h=.046,arr=tris[Math.abs(((i*73856093)^(j*19349663))%tones.length)];
+    arr.push(a,h,c,a,h,d,b,h,c,b,h,c,a,h,d,b,h,d);
+   }
+  }
+  for(const [i,t] of tris.entries()){
+   const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(t,3));put(geo,tones[i],0,0,0,'paving');
+  }
+ }
+ if(m==='brush'){
+  // A single patch with illustrative clumps. No point observations are inferred from the fill.
+  for(let i=0;i<13;i++){
+   const x=(i-6)*len/16,z=Math.sin(i*1.52)*.78,h=1.5+((i*53)%7)*.38;
+   pole(x,z,0,h*.72,.066,.028,oak);
+   for(const side of [-1,1]){
+    rod([x,h*.26,z],[x+.72*side,h*.86,z+.63*side],.038,oak,'twig');
+    ball(x+side*.42,h*.58,z+.28*side,.99,h*.51,1.12,[0x64863e,0x466738,0x759448,0x547846][(i+(side>0?2:0))%4],'leaf',1);
+   }
+   if(i%3===0)ball(x,h*.94,z,1.37,1.16,1.34,0x526d3e,'leaf',1);
+  }
+ }
+ if(m==='pollard'&&r.spread){
+  pole(0,0,0,2.38,.14,.088,oak);
+  ball(0,2.55,0,.87,.82,1,0x537239,'leaf',1);
+  for(let j=0;j<7;j++){
+   const a=2*Math.PI*j/7,dx=Math.cos(a),dz=Math.sin(a),h=2.49+.21*(j%3);
+   rod([0,1.84,0],[dx*.66,h,dz*.66],.078,oak);
+   for(const k of [-1,1]){
+    const x=dx*1.36-dz*k*.29,z=dz*1.36+dx*k*.29;
+    rod([dx*.66,h,dz*.66],[x,h-.33,z],.035,oak,'twig');
+    rod([x,h-.33,z],[x*1.04,h-.73,z*1.04],.019,oak,'twig');
+   }
+   ball(dx,h,dz,.85,.86,.88,[0x506f36,0x739449,0x668746][j%3],'leaf',1);
+  }
+ }
  if(m==='platform'){
    // U runs along the wall. The far side blends into the level ground of the atlas.
    const point=([u,v],h)=>[u-8,h,5-v],H=r.rise,P=r.profile;
@@ -366,7 +457,7 @@ function model(r) {
    stonePatch(r.footprint,-.023,0xd2c6af);
    for(const [tone,ring] of r.pavers)stonePatch(ring,-.011,[0xb0a897,0xb6ab99,0xb4a995][tone]);
  }
- if(m==='crown'||m==='pollard'||m==='hedge'||m==='shrub'){
+ if(m==='crown'||(m==='pollard'&&!r.spread)||m==='hedge'||m==='shrub'){
   if(m==='hedge'||m==='shrub'){
    const n=m==='hedge'?Math.ceil(len/.87):1;
    for(let j=0;j<n;j++){
@@ -502,6 +593,11 @@ export function addObservations(scene,data,appearance,redraw) {
   const g=model(r);storeMesh(g,r,kinds[r.model]||'mesto',r.tile?'ortho':'photo');
   const box=new T.Box3().setFromObject(g);
   const center=box.getCenter(V());
+  if(r.model==='isolators')center.set(r.at[0],g.position.y+r.high,r.at[1]);
+  if(r.model==='coachLamp')center.set(r.at[0]+.33*Math.cos(r.angle*rad),g.position.y+4.41,r.at[1]+.33*Math.sin(r.angle*rad));
+  if(r.model==='wireSet')center.set(r.at[0],g.position.y+r.high-.21+.16,r.at[1]);
+  if(r.model==='cobbles')center.set(r.at[0],g.position.y+.046,r.at[1]);
+  if(r.spread)center.set(r.at[0],g.position.y+2.55,r.at[1]);
   if(r.model==='poleRack')center.y=g.position.y+9.6;
   if(r.model==='platform')center.set(r.at[0],g.position.y+r.rise,r.at[1]);
   if(r.model==='contactWire')center.set(r.at[0],g.position.y+r.contactHeight,r.at[1]);
@@ -515,12 +611,12 @@ export function addObservations(scene,data,appearance,redraw) {
      const path=ring=>ring.map(([x,z])=>new T.Vector2(x,-z));
      const shape=new T.Shape(path(part[0]));
      for(const hole of part.slice(1))shape.holes.push(new T.Path(path(hole)));
-     const c={svetly_pas:0xc2b59b,zahony:0xad936a,zahrada:0x95ac66,porost:0x69874d,sad:0x9caf69,upravena_plocha:0xb6b78a}[r.kind];
+     const c={voda:0x669ea1,svetly_pas:0xc2b59b,zahony:0xad936a,zahrada:0x95ac66,porost:0x69874d,sad:0x9caf69,upravena_plocha:0xb6b78a}[r.kind];
      const o=new T.Mesh(new T.ShapeGeometry(shape).rotateX(-Math.PI/2),new T.MeshBasicMaterial({color:c}));
-     o.position.y=.097;o.userData.part=r.kind==='svetly_pas'?'paving':'grass';g.add(o)
+     o.position.y=.097;o.userData.part=['svetly_pas','voda'].includes(r.kind)?'paving':'grass';g.add(o)
    }
-   storeMesh(g,r,r.canopyPoints?'porost':'zahrady','ortho');
-   const box=new T.Box3().setFromObject(g);points.set(r.id,{box,center:box.getCenter(V())});
+   storeMesh(g,r,r.kind==='voda'?'voda':r.canopyPoints?'porost':'zahrady','ortho');
+   const box=new T.Box3().setFromObject(g);points.set(r.id,{box,center:r.kind==='voda'||r.kind==='svetly_pas'?V(r.at[0],.097,r.at[1]):box.getCenter(V())});
  }
  for(const b of geometry.values()){
    const geo=new T.BufferGeometry();
@@ -546,6 +642,7 @@ export function addObservations(scene,data,appearance,redraw) {
   if(b.period==='starsi-dlazba'&&historical!==110||b.period==='starsi-doprava'&&historical!==111)return false;
   if(b.source==='photo'&&filter==='ortho'||filter==='none'||filter==='photo'&&b.source==='ortho')return false;
   if(b.layer==='doprava'&&!groups.includes('vozidla'))return false;
+  if(b.layer==='voda'&&!groups.includes('voda'))return false;
   if(b.layer==='porost'&&!groups.includes('porost'))return false;
   if(b.layer==='zahrady'&&!groups.includes('zahrada')&&!groups.includes('zahon'))return false;
   if(b.layer==='zelen'||b.layer==='porost'){
@@ -558,7 +655,7 @@ export function addObservations(scene,data,appearance,redraw) {
   for(const b of batches)b.m.visible=visible(b);
   stands.configure(mode,groups.includes('porost')&&(filter==='all'||filter==='ortho'),quality);
   const p=points.get(selected);
-  outline.visible=!!p&&selected!=='brana-14'&&!['squarePaving','sidewalk','tramTrack','contactWire','yardTracks','platform'].includes(items.get(selected)?.model)&&batches.some(b=>b.m.visible&&b.ends.some(e=>e.record.id===selected));
+  outline.visible=!!p&&items.get(selected)?.kind!=='voda'&&selected!=='brana-14'&&!['squarePaving','sidewalk','tramTrack','contactWire','yardTracks','platform','wireSet','cobbles'].includes(items.get(selected)?.model)&&batches.some(b=>b.m.visible&&b.ends.some(e=>e.record.id===selected));
   if(outline.visible)outline.box.copy(p.box).expandByScalar(.24);
   appearance.changed();redraw()
  }
@@ -591,6 +688,15 @@ export function addObservations(scene,data,appearance,redraw) {
   if(id==='nadrazni'){dir.set(-.23,.14,1);c.y=5.55}
   if(o?.model==='awning')dir.set(.04,.31,1);
   if(o?.model==='poleRack')dir.set(-.56,.19,1);
+  if(o?.kind==='svetly_pas'||o?.kind==='voda')p.box.getCenter(c);
+  if(id==='skolni'||o?.spread)dir.set(-.06,.39,1);
+  if(id==='kabatnicka')dir.set(-.62,.45,-1);
+  if(o?.model==='postLamp')dir.set(-1,.52,.16);
+  if(o?.model==='isolators')dir.set(.46,.22,1);
+  if(o?.model==='coachLamp')dir.set(-.17,.23,-1);
+  if(o?.model==='wireSet')dir.set(-.54,.29,-1);
+  if(o?.model==='cobbles')dir.set(o.zone==='skolni'?.17:-.63,1,o.zone==='skolni'?1:-1);
+  if(o?.model==='brush'||id==='podkostelem')dir.set(-1,.51,.28);
   if(o?.model==='sidewalk')dir.set(-.55,1,.47);
   if(o?.model==='pram'||o?.model==='bicycle')dir.set(-.83,.64,.65);
   if(o?.model==='flatbed'||o?.model==='saloon')dir.set(.46,.59,1);

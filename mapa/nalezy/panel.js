@@ -1,7 +1,7 @@
 const $=id=>document.getElementById(id);
 const local=location.hostname==='127.0.0.1'||location.hostname==='localhost';
 export async function connect(data){
- let res=await fetch('nalezy/nalezy.json?v=20261221-04',{cache:'no-cache'});
+ let res=await fetch('nalezy/nalezy.json?v=20261221-05',{cache:'no-cache'});
  if(!res.ok)throw Error('Chybí průzkum.');
  const d=await res.json();
  if(d.crs.origin5514.join()!==data.crs.origin5514.join())throw Error('Odlišný počátek GIS.');
@@ -61,7 +61,7 @@ export function findings(data,choose,ctx){
    if(o&&((mask==='ortho'&&!o.tile)||(mask==='photo'&&o.tile)||mask==='none'))mask='all';
    let groups=s.cityGroups.slice();
    if(o&&motorOrWheel.has(o.model)&&!groups.includes('vozidla'))groups.push('vozidla');
-   if(o?.parts){const g=o.canopyPoints?'porost':'zahrada';if(!groups.includes(g))groups.push(g)}
+   if(o?.parts){const g=o.kind==='voda'?'voda':o.canopyPoints?'porost':'zahrada';if(!groups.includes(g))groups.push(g)}
    choose({view:'street',street:String(o?.streetId||z.streetId),surveyId:id,surveyMask:mask,cityGroups:groups,astraAbove:false});
  }
  function refresh(s){
@@ -108,7 +108,7 @@ export function findings(data,choose,ctx){
    $('place').textContent=title;$('street-name').textContent=d.zones[zone]?.name||title;
    const date=o?.tile?'Ortofoto 1964':o?.refs?.length?source[d.notes[o.refs[0]].source].date:null;
    $('scale').textContent=date?(date+' · přibližná rekonstrukce'):'Nálezy z různých let · pracovní rekonstrukce';
-   const hidden=(o?.canopyPoints||o?.view||['crown','pollard','hedge','shrub'].includes(o?.model))&&(s.vegetation==='off'||s.quality==='distinct');
+   const hidden=(o?.canopyPoints||o?.view||['crown','pollard','hedge','shrub','brush'].includes(o?.model))&&(s.vegetation==='off'||s.quality==='distinct');
    msg.textContent=hidden?'Zeleň skrývá nastavení stromů. Zapněte koruny a vypněte filtr „Jen zřetelné stromy“.':o?.reason||o?.note||d.zones[v]?.note||'';
    if(early){
      $('scale').textContent=depot?'Staré nádraží · dva nedatované pohledy':station?'III. náměstí · odhad podle nedatovaného snímku':market?'Starší doprava · odhad podle dvou záběrů':'Starší dlažba a osvětlení · odhad podle snímků';
@@ -124,28 +124,38 @@ export function findings(data,choose,ctx){
  const fieldRecords=new Map();
  for(const s of fields){
   const found=[...all.values()].filter(r=>r.tile===s.key);
-  fieldRecords.set(s.key,found);
+  const extra=[...all.values()].filter(r=>r.alsoTiles?.includes(s.key));
+  fieldRecords.set(s.key,found.concat(extra));
   const el=document.createElement('button');el.type='button';el.dataset.field=s.key;
   const n=document.createElement('small');n.textContent=String(found.length);
   el.textContent=s.key;el.append(n);
   el.setAttribute('aria-label','Ortofoto '+s.key+' · počet nových zákresů '+found.length);
-  el.classList.toggle('has-data',found.length>0);
+  if(extra.length){
+    const hint='Navíc přesah z vedlejšího pole · '+extra.map(a=>a.title).join(', ');
+    el.title=hint;el.setAttribute('aria-label',el.getAttribute('aria-label')+' · '+hint);
+  }
+  el.classList.toggle('has-data',found.length+extra.length>0);
   el.onclick=()=>show(s.key);$('n-matrix').append(el);
  }
  let current=null;
  function show(input){
    const rec=all.get(input),photo=source[input];if(!rec&&!photo)return;
    const choices=[];
+   const compare=()=>{for(const key of rec?.compareMaps||[])choices.push({s:source[key],label:source[key].title})};
+   if(rec?.tile)compare();
    if(rec?.tile)choices.push({s:source[rec.tile],label:'Ortofoto 1964 · '+rec.tile});
    for(const key of (rec?.refs||photo?.items||[])){
     const n=d.notes[key],s=source[n.source];
     choices.push({s,n,key,label:s.title+' · '+n.kind+' · '+n.note.slice(0,68)})
    }
+   if(!rec?.tile)compare();
+   for(const key of rec?.alsoTiles||[])choices.push({s:source[key],label:'Ortofoto 1964 · přesah do '+key});
    if(!choices.length&&photo)choices.push({s:photo,label:photo.title});
    const field=fieldRecords.get(input);
    if(field){
-    choices[0].label='Celé pole '+input+' · počet nových zákresů '+field.length;
-    for(const entry of field)choices.push({s:photo,entry,label:entry.title});
+    const extra=field.filter(t=>t.tile!==input).length;
+    choices[0].label='Celé pole '+input+' · počet nových zákresů '+(field.length-extra)+(extra?' + přesah '+extra:'');
+    for(const entry of field)choices.push({s:photo,entry,label:entry.title+(entry.tile!==input?' · přesah z '+entry.tile:'')});
    }
    ref.replaceChildren(...choices.map((x,i)=>new Option(x.label,String(i))));
    $('n-title').textContent=rec?.title||photo.title;
@@ -158,9 +168,9 @@ export function findings(data,choose,ctx){
     let url=s.url;
     const link=$('n-root');
     link.hidden=!url;link.href=url||'#';
-    $('n-kicker').textContent=(s.type==='ortho'?'ORTOFOTO':s.type==='drawing'?'KRESBA':s.localOnly?'FOTOGRAFIE · LIBUŠE':'DOBOVÁ FOTOGRAFIE')+' · '+s.date;
+    $('n-kicker').textContent=(s.type==='plan'?'ORIENTAČNÍ PLÁN':s.type==='ortho'?'ORTOFOTO':s.type==='drawing'?'KRESBA':s.localOnly?'FOTOGRAFIE · LIBUŠE':'DOBOVÁ FOTOGRAFIE')+' · '+s.date;
     caption.textContent=n?n.note+' ('+n.confidence+')':s.title;
-    if(rec?.refBox)caption.textContent=rec.title+' · vyznačený výřez';
+    if(rec?.refBox&&n)caption.textContent=rec.title+' · vyznačený výřez';
     if(n?.placementNote)caption.textContent+=' '+n.placementNote;
     $('n-credit').textContent=s.credit+' · Zákres a modelování OpenAI · Codex';
     $('n-check').textContent='SHA-256 '+s.sha256;
@@ -172,7 +182,9 @@ export function findings(data,choose,ctx){
      $('n-location').textContent=focus?'S-JTSK · '+(d.crs.origin5514[0]+focus.at[0]).toFixed(1)+' / '+(d.crs.origin5514[1]-focus.at[1]).toFixed(1)+' m · '+focus.id:'Pole '+s.key+' · 600 × 600 m · sever nahoře';
      caption.textContent=focus?'Výřez pole '+s.key+' · odhad polohy':'Jednotlivé koruny '+field.filter(r=>r.view).length+' · plochy '+field.filter(r=>r.parts).length+' · drobné prvky '+field.filter(r=>r.zone).length;
     }
-    const project=p=>[(p[0]-s.corner[0])*2.4,(p[1]-s.corner[1])*2.4];
+    if(s.bounds)caption.textContent+=' · '+(rec.tile?'zákres podle snímku z roku 1964':'orientační umístění podle dobové fotografie');
+    const origin=s.corner||s.bounds,scale=s.scale||2.4;
+    const project=p=>[(p[0]-origin[0])*scale,(p[1]-origin[1])*scale];
     const mark=r=>{
      const rings=r.measured||(r.footprint?[r.footprint]:[]);
      if(rings.length)return rings.map(ring=>'M'+ring.map(project).map(p=>p.join(' ')).join('L')+'Z').join('');
@@ -192,10 +204,16 @@ export function findings(data,choose,ctx){
       }
       return yes;
      };
-     for(const [i,t] of field.entries()){
+     const exact=field.findIndex(t=>{
+      const rings=t.measured||(t.footprint?[t.footprint]:[]);
+      if(rings.length)return inside(rings[0].map(project))&&!rings.slice(1).some(ring=>inside(ring.map(project)));
+      const [x,y]=project(t.at);
+      return Math.hypot(a-x,b-y)<=Math.max(7,(t.diameter||6)*1.2);
+     });
+     if(exact>=0)index=exact;
+     else for(const [i,t] of field.entries()){
       const [x,y]=project(t.at),dist=Math.hypot(a-x,b-y);
       if(dist<closest){index=i;closest=dist}
-      else if(index<0&&t.measured?.some(ring=>inside(ring.map(project))))index=i;
      }
      if(index>=0){ref.value=String(index+1);draw()}
     };
@@ -203,6 +221,13 @@ export function findings(data,choose,ctx){
     let x=0,y=0,width=w,height=h,path='';
     if(n){const [l,t,r,b]=rec?.refBox||n.box;path='M'+l+' '+t+'H'+r+'V'+b+'H'+l+'Z'}
     else if(field&&!focus)path=field.map(mark).join('');
+    else if(focus&&s.bounds){
+      path=mark(focus);
+      if(!focus.tile){
+       const [a,b]=project(focus.at),k=23;
+       path+='M'+(a-k)+' '+b+'h12m22 0h12M'+a+' '+(b-k)+'v12m0 22v12';
+      }
+    }
     else if(focus&&s.corner){
       const convert=project,p=convert(focus.at),verts=focus.measured||[focus.footprint||[]];
       path=mark(focus);
@@ -213,7 +238,7 @@ export function findings(data,choose,ctx){
       frame.style.aspectRatio=width+'/'+height;
     }
     frame.style.width='min(100%,'+(48*width/height)+'dvh)';frame.style.height='auto';frame.style.maxHeight='none';
-    overlay.setAttribute('d',path);overlay.style.display=$('n-toggle').checked?'':'none';
+    overlay.setAttribute('fill-rule','evenodd');overlay.setAttribute('d',path);overlay.style.display=$('n-toggle').checked?'':'none';
     svg.setAttribute('viewBox',[x,y,width,height].join(' '));
     img.style.width=w/width*100+'%';img.style.left=-x/width*100+'%';img.style.top=-y/height*100+'%';
     img.alt=s.title;error.hidden=true;frame.hidden=!url;
