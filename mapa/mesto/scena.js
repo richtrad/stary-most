@@ -93,8 +93,9 @@ export function cityEnvironment(scene,data,invalidate,appearance) {
     stands.configure(mode,active.has('porost'),quality);
     invalidate();
   }
-  function configure(groups,plan){
-    const key=groups.join(',')+plan;
+  function configure(groups,plan,comparison=null){
+    const key=groups.join(',')+plan+':'+comparison;
+    for(const obj of vehicles.models)obj.visible=obj.userData.item.streetId!==comparison;
     if(configure.key===key)return;
     configure.key=key;active=new Set(groups);showPlan=plan;visibility();
   }
@@ -117,7 +118,8 @@ export function cityEnvironment(scene,data,invalidate,appearance) {
   function pick(ray){
     const photo=ray.intersectObjects(pins.filter(m=>m.visible),false)[0];
     if(photo)return {id:photo.object.userData.item.id,distance:photo.distance,isPhoto:true};
-    const vehicle=vehicles.pick(ray), detail=details.pick(ray);
+    const carHit=vehicles.pick(ray);
+    const vehicle=carHit&&vehicles.models.some(m=>m.visible&&m.userData.item.id===carHit.id)?carHit:null, detail=details.pick(ray);
     const hit=ray.intersectObjects(meshes.filter(m=>m.visible),false)[0];
     const leaf=canopy.visible?ray.intersectObject(canopy)[0]:null;
     const candidates=[vehicle,detail,bridges.pick(ray),stands.pick(ray),hit&&{id:hit.object.userData.item.id,distance:hit.distance},leaf&&{id:woods[leaf.instanceId].record.id,distance:leaf.distance}].filter(Boolean);
@@ -126,6 +128,6 @@ export function cityEnvironment(scene,data,invalidate,appearance) {
   }
   return {configure,setStreet,frame,pick,focusDetail:id=>{details.focus(id);invalidate()},
     treeStyle(next,nextQuality='all'){if(next!==mode||nextQuality!==quality){mode=next;quality=nextQuality;visibility()}},
-    inspect:project=>({details:details.inspect(project),vehicles:vehicles.inspect(project),bridges:bridges.inspect(project),features:items.size,photos:data.photos.length,visible:meshes.filter(m=>m.visible).length,plan50:showPlan,woodlandFacets:woods.length,stands:stands.inspect(project),street:streetId})
+    inspect:project=>({details:details.inspect(project),vehicles:{...vehicles.inspect(project),visible:vehicles.root.visible?vehicles.models.filter(m=>m.visible).length:0},bridges:bridges.inspect(project),features:items.size,photos:data.photos.length,visible:meshes.filter(m=>m.visible).length,plan50:showPlan,woodlandFacets:woods.length,stands:stands.inspect(project),street:streetId})
   };
 }

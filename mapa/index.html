@@ -41,6 +41,7 @@
 <label class="sr-only" for="n-area">Místo nebo druh nálezu</label>
 <select id="n-area"><option value="">Všechny oblasti</option></select>
 <div class="tree-choice"><select aria-label="Přiblížit objekt" id="n-item"></select><button id="n-open" disabled>Pramen ↗</button></div>
+<div class="n-zones" id="n-compare" hidden style="display:none"><button data-n-period="mir">Smíšený pohled</button><button data-n-period="mir-31">Starší dlažba</button></div>
 <p class="tree-note" id="n-help"></p>
 <label class="tree-field" for="n-filter">Zobrazení nových ploch a objektů</label>
 <select id="n-filter"><option value="all">Vše dohromady · různá léta</option><option value="ortho">Jen podle ortofota 1964</option><option value="photo">Jen podle dobových fotek</option><option value="none">Skrýt nové plochy a objekty</option></select>
@@ -195,7 +196,7 @@
 <div class="photo-surface"><img id="scan" alt=""></div><section id="locked-archive" hidden><strong>Archivní sken v Libuši</strong><p>Tento sken je přístupný v projektové databázi po přihlášení. Pokud jej máte uložený, můžete ho otevřít na tomto zařízení. Prohlížeč zkontroluje jeho SHA-256.</p><label>Vybrat místní sken <input id="choose-local-scan" type="file" accept="image/*"></label><p id="scan-notice" role="status"></p></section>
 <div class="doc-foot"><p id="doc-note"></p><div id="doc-switch"></div><a id="original" target="_blank" rel="noopener">Otevřít celý originál ↗</a><details><summary>Identita pramene</summary><p id="doc-id"></p></details></div>
 </dialog>
-<script type="module" src="./mapa.js?v=20261219-snimky3"></script>
+<script type="module" src="./mapa.js?v=20261221-01"></script>
 <dialog id="roof-dialog" aria-labelledby="roof-dialog-title">
 <button id="roof-dialog-close" aria-label="Zavřít pramen střechy">Zavřít ×</button>
 <p class="kicker">STAVEBNÍ PRAMENY A LETECKÉ SNÍMKY</p><h2 id="roof-dialog-title"></h2>

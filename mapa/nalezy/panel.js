@@ -1,7 +1,7 @@
 const $=id=>document.getElementById(id);
 const local=location.hostname==='127.0.0.1'||location.hostname==='localhost';
 export async function connect(data){
- let res=await fetch('nalezy/nalezy.json?v=19b',{cache:'no-cache'});
+ let res=await fetch('nalezy/nalezy.json?v=20261221-01',{cache:'no-cache'});
  if(!res.ok)throw Error('Chybí průzkum.');
  const d=await res.json();
  if(d.crs.origin5514.join()!==data.crs.origin5514.join())throw Error('Odlišný počátek GIS.');
@@ -56,6 +56,7 @@ export function findings(data,choose,ctx){
  function go(id){
    const o=all.get(id),z=d.zones[id];if(!o&&!z)return;
    const s=ctx();let mask=s.surveyMask;
+   if(z&&mask==='none')mask='all';
    if(o&&((mask==='ortho'&&!o.tile)||(mask==='photo'&&o.tile)||mask==='none'))mask='all';
    let groups=s.cityGroups.slice();
    if(o&&['car','van','bus','scooter','tram'].includes(o.model)&&!groups.includes('vozidla'))groups.push('vozidla');
@@ -89,6 +90,12 @@ export function findings(data,choose,ctx){
     if(nearby.length)counts.push('z toho nových '+nearby.length);
     $('street-counts').textContent=counts.join(' · ');
    }
+   const period=$('n-compare'),early=o?.comparison==='starsi-dlazba';
+   period.hidden=zone!=='mir';period.style.display=period.hidden?'none':'flex';
+   for(const el of period.querySelectorAll('button')){
+     const pressed=early?el.dataset.nPeriod==='mir-31':el.dataset.nPeriod==='mir';
+     el.setAttribute('aria-pressed',String(pressed));
+   }
    const msg=$('n-help');
    msg.textContent='Nálezy zachycují různá léta. Na model nebo značku fotografie můžete kliknout.';
    if(!v)return;
@@ -99,6 +106,10 @@ export function findings(data,choose,ctx){
    $('scale').textContent=date?(date+' · přibližná rekonstrukce'):'Nálezy z různých let · pracovní rekonstrukce';
    const hidden=(o?.canopyPoints||o?.view||['crown','pollard','hedge','shrub'].includes(o?.model))&&(s.vegetation==='off'||s.quality==='distinct');
    msg.textContent=hidden?'Zeleň skrývá nastavení stromů. Zapněte koruny a vypněte filtr „Jen zřetelné stromy“.':o?.reason||o?.note||d.zones[v]?.note||'';
+   if(early){
+     $('scale').textContent='Starší dlažba a osvětlení · odhad podle snímků';
+     msg.textContent+=' Srovnání mění dlažbu, stožáry a dopravu na náměstí. Budovy zůstávají ve zvolené vrstvě.';
+   }
    if(o?.streetDistance>50)msg.textContent+=' Nejbližší evidovaná ulice je asi '+Math.round(o.streetDistance)+' m daleko.';
  }
  function parse(p,view){
@@ -145,6 +156,7 @@ export function findings(data,choose,ctx){
     link.hidden=!url;link.href=url||'#';
     $('n-kicker').textContent=(s.type==='ortho'?'ORTOFOTO':s.type==='drawing'?'KRESBA':s.localOnly?'FOTOGRAFIE · LIBUŠE':'DOBOVÁ FOTOGRAFIE')+' · '+s.date;
     caption.textContent=n?n.note+' ('+n.confidence+')':s.title;
+    if(n?.placementNote)caption.textContent+=' '+n.placementNote;
     $('n-credit').textContent=s.credit+' · Zákres a modelování OpenAI · Codex';
     $('n-check').textContent='SHA-256 '+s.sha256;
     const focus=sel.entry||rec;
@@ -220,6 +232,7 @@ export function findings(data,choose,ctx){
  select.onchange=()=>{if(select.value)go(select.value)};
  filter.onchange=()=>choose({surveyMask:filter.value,surveyId:null});
  $('n-open').onclick=()=>show(select.value);
+ for(const el of document.querySelectorAll('[data-n-period]'))el.onclick=()=>go(el.dataset.nPeriod);
  for(const el of document.querySelectorAll('[data-n-go]'))el.onclick=()=>go(el.dataset.nGo);
  return {parse,show,refresh,has,go,photo:id=>byPhoto.find(p=>p.mapId===id)?.key};
 }

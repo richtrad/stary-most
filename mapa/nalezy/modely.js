@@ -43,6 +43,25 @@ function model(r) {
     ball(1.7,h+.44,0,.56,.145,.2,iron);ball(1.7,h+.35,0,.51,.1,.18,light,undefined,1);
    }
  }
+ if(m==='periodPole'){
+   pole(0,0,0,.24,.31,.26,stone,10);
+   pole(0,0,.24,.42,.22,.185,bronze);
+   pole(0,0,.42,1.24,.162,.102,iron);
+   pole(0,0,1.24,6.65,.094,.052,iron);
+   for(const y of [.5,1.21,1.35,5.94,6.42])pole(0,0,y,y+.07,y<2?.166:.088,y<2?.135:.087,bronze);
+   pole(0,0,6.56,6.87,.124,.21,bronze,8);
+   pole(0,0,6.88,7.23,.16,.217,0xf6e8bd,6);
+   pole(0,0,7.22,7.43,.272,.048,bronze,8);
+   ball(0,7.46,0,.054,.083,.054,iron);
+ }
+ if(m==='squarePaving'){
+   const stonePatch=(ring,y,c)=>{
+    const shape=new T.Shape(ring.slice(0,-1).map(([x,z])=>new T.Vector2(x-r.at[0],r.at[1]-z)));
+    put(new T.ShapeGeometry(shape).rotateX(-Math.PI/2),c,0,y,0,'paving');
+   };
+   stonePatch(r.footprint,-.023,0xd2c6af);
+   for(const [tone,ring] of r.pavers)stonePatch(ring,-.011,[0xb0a897,0xb6ab99,0xb4a995][tone]);
+ }
  if(m==='crown'||m==='pollard'||m==='hedge'||m==='shrub'){
   if(m==='hedge'||m==='shrub'){
    const n=m==='hedge'?Math.ceil(len/.87):1;
@@ -153,8 +172,10 @@ export function addObservations(scene,data,appearance,redraw) {
   root.traverse(o=>{
    if(!o.isMesh)return;
    const g=o.geometry,vert=g.getAttribute('position'),ix=g.index;
-   const part=o.userData.part||'body',key=layer+'/'+part+'/'+source;
-   if(!geometry.has(key))geometry.set(key,{layer,part,source,coords:[],colors:[],ends:[]});
+   // Separate mutually exclusive historical samples before merging the geometries.
+   const period=r.comparison?'older':r.zone==='mir'&&r.model!=='column'?'later':'shared';
+   const part=o.userData.part||'body',key=layer+'/'+part+'/'+source+'/'+period;
+   if(!geometry.has(key))geometry.set(key,{layer,part,source,period,coords:[],colors:[],ends:[]});
    const batch=geometry.get(key);
    const multi=Array.isArray(o.material),groups=multi?g.groups:[{start:0,count:ix?.count??vert.count,materialIndex:0}];
    for(const range of groups){
@@ -194,14 +215,18 @@ export function addObservations(scene,data,appearance,redraw) {
    geo.setAttribute('position',new T.Float32BufferAttribute(b.coords,3));geo.setAttribute('color',new T.Float32BufferAttribute(b.colors,3));
    geo.computeVertexNormals();geo.computeBoundingSphere();
    const material=new T.MeshLambertMaterial({side:T.DoubleSide,flatShading:true,vertexColors:true});
-   const m=new T.Mesh(geo,material);m.castShadow=b.part!=='grass';m.receiveShadow=true;m.name='Nálezy · '+b.layer;
+   const m=new T.Mesh(geo,material);m.castShadow=b.part!=='grass'&&b.part!=='paving';m.receiveShadow=true;m.name='Nálezy · '+b.layer;
    if(['grass','leaf'].includes(b.part))appearance.tint(material,0xe4fdcd,{atlas:0xffb373,minimapa:0xffb05b});
-   scene.add(m);batches.push({m,part:b.part,layer:b.layer,source:b.source,ends:b.ends})
+   scene.add(m);batches.push({m,part:b.part,layer:b.layer,source:b.source,period:b.period,ends:b.ends})
  }
  geometry.clear();
  let groups=[],mode='crowns',quality='all',filter='all',selected=null;
  const outline=new T.Box3Helper(new T.Box3(),0xc98429);outline.visible=false;scene.add(outline);
+ function comparedStreet(){
+  return items.get(selected)?.comparison==='starsi-dlazba'&&(filter==='all'||filter==='photo')?110:null;
+ }
  function visible(b){
+  if(b.period!=='shared'&&(b.period==='older')!==!!comparedStreet())return false;
   if(b.source==='photo'&&filter==='ortho'||filter==='none'||filter==='photo'&&b.source==='ortho')return false;
   if(b.layer==='doprava'&&!groups.includes('vozidla'))return false;
   if(b.layer==='porost'&&!groups.includes('porost'))return false;
@@ -216,7 +241,7 @@ export function addObservations(scene,data,appearance,redraw) {
   for(const b of batches)b.m.visible=visible(b);
   stands.configure(mode,groups.includes('porost')&&(filter==='all'||filter==='ortho'),quality);
   const p=points.get(selected);
-  outline.visible=!!p&&batches.some(b=>b.m.visible&&b.ends.some(e=>e.record.id===selected));
+  outline.visible=!!p&&items.get(selected)?.model!=='squarePaving'&&batches.some(b=>b.m.visible&&b.ends.some(e=>e.record.id===selected));
   if(outline.visible)outline.box.copy(p.box).expandByScalar(.24);
   appearance.changed();redraw()
  }
@@ -226,7 +251,7 @@ export function addObservations(scene,data,appearance,redraw) {
    const c=V(tree.at[0],tree.diameter*.7,tree.at[1]);
    return [c,c.clone().addScaledVector(V(.22,1,.65).normalize(),Math.max(20,tree.diameter*3.5)/Math.min(1,aspect))]
   }
-  const z=data.zones[id],o=items.get(id);if(!z&&!o)return null;
+  const o=items.get(id),z=data.zones[id]||(o?.model==='squarePaving'?data.zones.mir:null);if(!z&&!o)return null;
   const p=points.get(id),c=z?V(z.at[0],2.3,z.at[1]):p.center.clone();
   const size=z?z.span:Math.max(14,p.box.getSize(V()).length()*1.45);
   const dir=z?V(.22,1,.65):o.parts?V(.02,1,.21):V(.25,1,.69);
@@ -243,6 +268,6 @@ export function addObservations(scene,data,appearance,redraw) {
   if(h){const index=batches.find(b=>b.m===h.object).ends.find(e=>e.end>h.faceIndex);if(index)return {id:index.record.id,distance:h.distance}}
   return null;
  }
- return {destination,pick,configure(next,id,mask){groups=next;selected=id;filter=mask;refresh()},season(next,q){if(next!==mode||q!==quality){mode=next;quality=q;refresh()}},
+ return {destination,pick,comparedStreet,configure(next,id,mask){groups=next;selected=id;filter=mask;refresh()},season(next,q){if(next!==mode||q!==quality){mode=next;quality=q;refresh()}},
   inspect:project=>({selected,filter,batches:batches.filter(b=>b.m.visible).length,stands:stands.inspect(),items:[...points].map(([id,p])=>({id,screen:project(p.center),visible:batches.some(b=>b.m.visible&&b.ends.some(e=>e.record.id===id))}))})}
 }
