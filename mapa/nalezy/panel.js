@@ -1,7 +1,7 @@
 const $=id=>document.getElementById(id);
 const local=location.hostname==='127.0.0.1'||location.hostname==='localhost';
 export async function connect(data){
- let res=await fetch('nalezy/nalezy.json?v=20261221-06',{cache:'no-cache'});
+ let res=await fetch('nalezy/nalezy.json?v=20261221-07',{cache:'no-cache'});
  if(!res.ok)throw Error('Chybí průzkum.');
  const d=await res.json();
  if(d.crs.origin5514.join()!==data.crs.origin5514.join())throw Error('Odlišný počátek GIS.');
@@ -31,7 +31,7 @@ export function findings(data,choose,ctx){
  for(const [id,z] of groups)areas.add(new Option(z.name+' ('+d.objects.filter(o=>o.zone===id).length+')',id));
  areas.add(new Option('Zahrady, porosty a plochy ('+d.areas.length+')','krajina'));
  areas.add(new Option('Jednotlivé koruny ('+d.trees.length+')','stromy'));
- const motorOrWheel=new Set(['railCar','car','van','bus','scooter','tram','heritageTram','bicycle','pram','flatbed','saloon']);
+ const motorOrWheel=new Set(['yardVehicle','railCar','car','van','bus','scooter','tram','heritageTram','bicycle','pram','flatbed','saloon']);
  const vehicles=d.objects.filter(o=>motorOrWheel.has(o.model));
  const vehicleChoice=$('vehicle-select'),vehicleButton=$('vehicle-source');
  function vehicleOptions(){
@@ -41,7 +41,7 @@ export function findings(data,choose,ctx){
    $('vehicle-summary').textContent=(data.vehicles?.length||0)+' původní + '+vehicles.length+' nových';
  }
  const byPhoto=Object.values(source).filter(s=>s.items);
- for(const s of byPhoto)sources.add(new Option(s.title+' · '+s.items.length+(s.localOnly?' · Libuše':s.type==='drawing'?' · kresba':''),s.key));
+ for(const s of byPhoto)sources.add(new Option((s.key==='F20'?'Gymnázium čp. 1360 · kolem 1916':s.key==='F31'?'Městské muzeum čp. 187':s.title)+' · '+s.items.length+(s.localOnly?' · Libuše':s.type==='drawing'?' · kresba':''),s.key));
  $('n-count').textContent='Všech 40 polí z roku 1964 · 14,4 km². '+count.totalNotes+' pozorování ve '+byPhoto.length+' záběrech včetně dvou kreseb. Jedna věc může být na více snímcích.';
  const has=id=>!!(id&&(all.has(id)||Object.hasOwn(d.zones,id)));
  function belongs(r){return r.zone||(r.parts?'krajina':'stromy')}
@@ -108,7 +108,7 @@ export function findings(data,choose,ctx){
    $('place').textContent=title;$('street-name').textContent=d.zones[zone]?.name||title;
    const date=o?.tile?'Ortofoto 1964':o?.refs?.length?source[d.notes[o.refs[0]].source].date:null;
    $('scale').textContent=date?(date+' · přibližná rekonstrukce'):'Nálezy z různých let · pracovní rekonstrukce';
-   const hidden=(o?.canopyPoints||o?.view||['sapling','fir','crown','pollard','hedge','shrub','brush'].includes(o?.model))&&(s.vegetation==='off'||s.quality==='distinct');
+   const hidden=(o?.canopyPoints||o?.view||['paleTree','sapling','fir','crown','pollard','hedge','shrub','brush'].includes(o?.model))&&(s.vegetation==='off'||s.quality==='distinct');
    msg.textContent=hidden?'Zeleň skrývá nastavení stromů. Zapněte koruny a vypněte filtr „Jen zřetelné stromy“.':o?.reason||o?.note||d.zones[v]?.note||'';
    if(early){
      $('scale').textContent=brew?'Nedatovaná fotografie · cesty podle plánu 1938':depot?'Staré nádraží · dva nedatované pohledy':station?'III. náměstí · odhad podle nedatovaného snímku':market?'Starší doprava · odhad podle dvou záběrů':'Starší dlažba a osvětlení · odhad podle snímků';
@@ -152,7 +152,7 @@ export function findings(data,choose,ctx){
    if(rec?.tile)choices.push({s:source[rec.tile],label:'Ortofoto 1964 · '+rec.tile});
    for(const key of (rec?.refs||photo?.items||[])){
     const n=d.notes[key],s=source[n.source];
-    choices.push({s,n,key,label:s.title+' · '+n.kind+' · '+n.note.slice(0,68)})
+    choices.push({s,n,key,label:(rec?.tile?'Dobové srovnání · ':'')+s.title+' · '+n.kind+' · '+n.note.slice(0,68)})
    }
    if(!rec?.tile)compare();
    for(const key of rec?.alsoTiles||[])choices.push({s:source[key],label:'Ortofoto 1964 · přesah do '+key});
@@ -259,7 +259,7 @@ export function findings(data,choose,ctx){
     img.alt=s.title;error.hidden=true;frame.hidden=!url;
     img.onerror=()=>{if(current!==sel)return;frame.hidden=true;error.hidden=false;error.textContent='Podklad se nepodařilo načíst. Původní záznam je dostupný přes odkaz níže.'};
     if(url){img.src=url}else{img.removeAttribute('src');error.hidden=false;error.textContent='Archivní snímek je dostupný v místním atlasu. Zde je uveden pouze jeho popis.'}
-    const matches=sel.entry?[sel.entry]:sel.key?d.objects.filter(o=>o.refs.includes(sel.key)):[];
+    const matches=sel.entry?[sel.entry]:sel.key?[...items.values()].filter(o=>o.refs?.includes(sel.key)):[];
     const dest=$('n-locate');dest.hidden=!!rec||!matches.length;
     // The buses on F12 establish appearance, not identity with one particular roof in 1964.
     dest.onclick=()=>{modal.close();go(!sel.entry&&['F12-1','F12-2'].includes(sel.key)?'nadrazi':matches[0].id)};
