@@ -6,7 +6,7 @@ import {cityEnvironment} from './mesto/scena.js?v=20261221-10';
 import * as T from 'three';
 import {OrbitControls} from './vendor/OrbitControls.js';
 import {publicSpace} from './prostor/scena.js?v=20261120-podzim';
-import {buildTrees} from './stromy/stromy.js?v=20261120-podzim';
+import {buildTrees} from './stromy/stromy.js?v=20261222-koruny1';
 import {GLTFLoader} from './vendor/GLTFLoader.js';
 import {cityFacadeLayer,facadeURL} from './front-lod/vrstva.js?v=20261121-barevne';
 import {mapAppearance, roofTones, wallTones, toneFor} from './vzhled.js?v=20261120-podzim';
