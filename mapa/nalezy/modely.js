@@ -5,7 +5,7 @@ import {hasCrowns} from '../vzhled.js';
 
 const rad=Math.PI/180, V=(...p)=>new T.Vector3(...p);
 const iron=0x46534d,bronze=0x476259,stone=0xc6b69b,light=0xffefbc,glass=0x354851,oak=0x855937,green=0x6d9145;
-const kinds={heritageTram:'doprava',bicycle:'doprava',pram:'doprava',flatbed:'doprava',saloon:'doprava',car:'doprava',bus:'doprava',scooter:'doprava',van:'doprava',tram:'doprava',double:'svetla',lamp:'svetla',lantern:'svetla',wall:'svetla',shrub:'zelen',hedge:'zelen',crown:'zelen',pollard:'zelen'};
+const kinds={periodSconce:'svetla',heritageTram:'doprava',bicycle:'doprava',pram:'doprava',flatbed:'doprava',saloon:'doprava',car:'doprava',bus:'doprava',scooter:'doprava',van:'doprava',tram:'doprava',double:'svetla',lamp:'svetla',lantern:'svetla',wall:'svetla',shrub:'zelen',hedge:'zelen',crown:'zelen',pollard:'zelen'};
 function model(r) {
  const g=new T.Group(),m=r.model,len=r.length||2;
  const put=(geo,color,x=0,y=0,z=0,part='body')=>{
@@ -17,6 +17,109 @@ function model(r) {
  const rod=(a,b,t,c=iron,part)=>{const u=V(...a),v=V(...b),dir=v.clone().sub(u);
    const p=put(new T.CylinderGeometry(t*.9,t,dir.length(),6),c,...u.lerp(v,.5).toArray(),part);p.quaternion.setFromUnitVectors(V(0,1,0),dir.normalize());return p};
  const arc=(a,b,c,t=.035,mat=iron)=>{const pts=new T.QuadraticBezierCurve3(V(...a),V(...b),V(...c)).getPoints(7);for(let i=1;i<pts.length;i++)rod(pts[i-1].toArray(),pts[i].toArray(),t,mat)};
+ if(m==='platform'){
+   // U runs along the wall. The far side blends into the level ground of the atlas.
+   const point=([u,v],h)=>[u-8,h,5-v],H=r.rise,P=r.profile;
+   const face=(vertices,c,part='body')=>{
+     const flat=[];
+     for(let j=2;j<vertices.length;j++)flat.push(...vertices[0],...vertices[j-1],...vertices[j]);
+     const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(flat,3));
+     put(geo,c,0,0,0,part);
+   };
+   const end=i=>point(P[i],i===8||i===9?-.07:H);
+   // Three paved strips share exact edges with the landing and the sloped back.
+   face([end(0),end(1),point([-.137,7.5],H),point([-4.64,7.5],H)],0xccc1aa,'paving');
+   face([end(2),end(3),end(4),point([8.19,7.5],H),point([-.137,7.5],H)],0xc9bea8,'paving');
+   face([end(4),end(5),end(6),end(7),point([8.19,7.5],H)],0xc9bea8,'paving');
+   face([point([-4.64,7.5],H),end(7),end(8),end(9)],0xbab39a,'paving');
+   for(let i=0;i<8;i++){
+     face([end(i),end(i+1),point(P[i+1],-.07),point(P[i],-.07)],0x999082);
+   }
+   face([end(0),point([-4.64,7.5],H),end(9),point(P[0],-.07)],0x999082);
+   for(const u of [-2.4,1.3,4.7,8.1,11.5,14.9,18.3]){
+     box(.028,.014,5.64,u-8,H+.003,1.05,0xb4a995,'paving');
+   }
+ }
+
+ if(m==='stairs'){
+   // The top tread meets the mapped wall. This is a local landing on a flat ground model.
+   const n=14,step=.30,w=r.wide,landing=len-step*n;
+   box(landing,r.rise,w,(landing-len)/2,r.rise/2,0,0x948c7f);
+   box(landing+.035,.067,w,-(len-landing)/2,r.rise-.028,0,0xe3d6c1);
+   for(let i=0;i<n;i++){
+     const x=len/2-(i+.5)*step,y=r.rise*(i+1)/n;
+     box(step,y-.04,w-.12,x,(y-.04)/2,0,0x9e9586);
+     box(step+.022,.046,w-.1,x+.011,y-.023,0,i%3?0xd9cdb6:0xd3c5af);
+   }
+   for(const z of [-1,1]){
+     box(landing,.27,.15,(landing-len)/2,r.rise+.085,z*(w/2-.075),stone);
+     for(let i=0;i<n;i++){
+       const y=r.rise*(i+1)/n+.17;
+       box(step,y,.15,len/2-(i+.5)*step,y/2,z*(w/2-.075),0xb3a38f);
+     }
+   }
+ }
+ if(m==='periodSconce'){
+   const x=-len/2-.16,h=6.2;
+   box(.13,.74,.28,x+.035,h-.18,0,iron);
+   rod([x,h,0],[.44,h,0],.065);
+   arc([x+.06,h-.43,0],[x+.36,h-.38,0],[.2,h,0],.039);
+   pole(.42,0,h-.23,h+.07,.056,.075);
+   pole(.42,0,h-.31,h-.14,.246,.073,iron,10);
+   pole(.42,0,h-.61,h-.31,.116,.184,light,8);
+   pole(.42,0,h-.67,h-.59,.06,.148);
+   for(const s of [-1,1])rod([.42+s*.117,h-.61,0],[.42+s*.18,h-.31,0],.015);
+ }
+ if(m==='yardTracks'){
+   // One source and one picking record for the bundle. Simple top faces for the sleepers.
+   const sleepers=new T.PlaneGeometry(.225,2.52).rotateX(-Math.PI/2);
+   for(const [j,line] of r.trackAxes.entries()){
+     const z=(j-(r.trackAxes.length-1)/2)*5;
+     box(len,.063,3.2,0,.043,z,0x958d7e,'paving');
+     for(let i=.46;i<len-.1;i+=.92)put(sleepers,0x615347,i-len/2,.095,z,'paving');
+     for(const side of [-.718,.718]){
+       box(len,.108,.103,0,.138,z+side,0x665144,'paving');
+       box(len,.035,.086,0,.208,z+side,0xb5b6ae,'paving');
+     }
+   }
+ }
+ if(m==='yardPole'){
+   pole(0,0,0,.45,.185,.16,0x655843);
+   pole(0,0,.38,8.85,.127,.072,0x765741);
+   pole(0,0,8.79,8.94,.09,.078,iron);
+   for(const y of [.54,2.45,8.32])pole(0,0,y,y+.074,.142-y*.006,.143-y*.006,iron);
+ }
+ if(m==='awning'){
+   const x=-len/2-.16,h=3.68,rise=1.02,run=len+.16,span=Math.hypot(run,rise);
+   const count=2,w=r.wide/count;
+   box(.16,.18,r.wide,x+.05,h,0,0x705543);
+   for(let j=0;j<count;j++){
+     const z=(j-.5)*w,c=j===0?0xe9d9b7:0xf2e5ca;
+     const sheet=box(span,.045,w-.05,x+run/2,h-rise/2,z,c);
+     sheet.rotation.z=-Math.atan2(rise,run);
+     box(.055,.185,w-.05,len/2,h-rise-.075,z,c);
+     box(.064,.037,w-.052,len/2,h-rise-.155,z,0x9c6a49);
+     for(const edge of [z-w/2+.065,z+w/2-.065]){
+       rod([x,h-1.42,edge],[len/2-.05,h-rise-.06,edge],.026);
+       rod([x,h-.06,edge],[len/2,h-rise-.04,edge],.027);
+       box(.136,.225,.083,x+.047,h-1.42,edge);
+     }
+   }
+ }
+ if(m==='poleRack'){
+   const x=-len/2-.16;
+   for(const h of [9.6,13.65]){
+     box(.11,.47,.3,x+.017,h,0);
+     box(len+.16,.095,.102,x+(len+.16)/2,h,0);
+     rod([x,h-.22,0],[x+.57,h,0],.033);
+     for(let i=0;i<4;i++){
+       const u=x+.46+i*.363;
+       pole(u,0,h,h+.33,.028,.021);
+       for(const y of [.129,.22])pole(u,0,h+y,h+y+.081,.081,.043,0xe8e5d6,8);
+       if(i!==3&&h>10)rod([u,h+.315,0],[u,9.915,.015],.011,0x49453d);
+     }
+   }
+ }
  if(m==='car'||m==='bus')g.add(m==='car'?createCar(r.color):createRTO(r.color));
  if(m==='double'||m==='lamp'||m==='lantern'||m==='wall'){
    let old=m==='lantern',wall=m==='wall',h=old?5.4:wall?5.3:m==='lamp'?7.5:8.6;
@@ -376,6 +479,7 @@ export function addObservations(scene,data,appearance,redraw) {
    // Separate mutually exclusive historical samples before merging the geometries.
    const period=r.comparison||(
      r.zone==='mir'&&!['column','sidewalk'].includes(r.model)?'mir-common':
+     r.zone==='nadrazi'?'depot':
      r.zone==='brana'?'station':
      r.zone==='trh'&&r.refs?.some(id=>id.startsWith('F28-'))?'market':'shared');
    const part=o.userData.part||'body',key=layer+'/'+part+'/'+source+'/'+period;
@@ -398,6 +502,8 @@ export function addObservations(scene,data,appearance,redraw) {
   const g=model(r);storeMesh(g,r,kinds[r.model]||'mesto',r.tile?'ortho':'photo');
   const box=new T.Box3().setFromObject(g);
   const center=box.getCenter(V());
+  if(r.model==='poleRack')center.y=g.position.y+9.6;
+  if(r.model==='platform')center.set(r.at[0],g.position.y+r.rise,r.at[1]);
   if(r.model==='contactWire')center.set(r.at[0],g.position.y+r.contactHeight,r.at[1]);
   points.set(r.id,{box,center});
  }
@@ -434,6 +540,7 @@ export function addObservations(scene,data,appearance,redraw) {
  }
  function visible(b){
   const historical=comparedStreet();
+  if((b.period==='depot'&&historical===128)||(b.period==='stare-nadrazi'&&historical!==128))return false;
   if((b.period==='station'&&historical===112)||(b.period==='tramvaj-treti'&&historical!==112))return false;
   if(b.period==='mir-common'&&historical===110||b.period==='market'&&historical===111)return false;
   if(b.period==='starsi-dlazba'&&historical!==110||b.period==='starsi-doprava'&&historical!==111)return false;
@@ -451,7 +558,7 @@ export function addObservations(scene,data,appearance,redraw) {
   for(const b of batches)b.m.visible=visible(b);
   stands.configure(mode,groups.includes('porost')&&(filter==='all'||filter==='ortho'),quality);
   const p=points.get(selected);
-  outline.visible=!!p&&selected!=='brana-14'&&!['squarePaving','sidewalk','tramTrack','contactWire'].includes(items.get(selected)?.model)&&batches.some(b=>b.m.visible&&b.ends.some(e=>e.record.id===selected));
+  outline.visible=!!p&&selected!=='brana-14'&&!['squarePaving','sidewalk','tramTrack','contactWire','yardTracks','platform'].includes(items.get(selected)?.model)&&batches.some(b=>b.m.visible&&b.ends.some(e=>e.record.id===selected));
   if(outline.visible)outline.box.copy(p.box).expandByScalar(.24);
   appearance.changed();redraw()
  }
@@ -475,6 +582,15 @@ export function addObservations(scene,data,appearance,redraw) {
     if(o.model==='wirePost')dir.set(.7,.57,.99);
     if(o.model==='billColumn'||o.model==='stonePillar')dir.set(.84,.5,.75);
   }
+  if(id==='nadrazi')dir.set(1,.69,.43);
+  if(o?.zone==='nadrazi'&&o.model==='bus')dir.set(.35,.76,1);
+  if(o?.model==='platform')dir.set(1,.73,.32);
+  if(o?.model==='stairs')dir.set(1,.57,.53);
+  if(o?.model==='periodSconce')dir.set(.04,.21,1);
+  if(o?.model==='yardTracks'||o?.model==='yardPole')dir.set(.93,.54,-.68);
+  if(id==='nadrazni'){dir.set(-.23,.14,1);c.y=5.55}
+  if(o?.model==='awning')dir.set(.04,.31,1);
+  if(o?.model==='poleRack')dir.set(-.56,.19,1);
   if(o?.model==='sidewalk')dir.set(-.55,1,.47);
   if(o?.model==='pram'||o?.model==='bicycle')dir.set(-.83,.64,.65);
   if(o?.model==='flatbed'||o?.model==='saloon')dir.set(.46,.59,1);
