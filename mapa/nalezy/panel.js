@@ -1,7 +1,7 @@
 const $=id=>document.getElementById(id);
 const local=location.hostname==='127.0.0.1'||location.hostname==='localhost';
 export async function connect(data){
- let res=await fetch('nalezy/nalezy.json?v=20261221-10',{cache:'no-cache'});
+ let res=await fetch('nalezy/nalezy.json?v=20261222-11',{cache:'no-cache'});
  if(!res.ok)throw Error('Chybí průzkum.');
  const d=await res.json();
  if(d.crs.origin5514.join()!==data.crs.origin5514.join())throw Error('Odlišný počátek GIS.');
@@ -35,7 +35,7 @@ export function findings(data,choose,ctx){
  const vehicles=d.objects.filter(o=>motorOrWheel.has(o.model));
  const vehicleChoice=$('vehicle-select'),vehicleButton=$('vehicle-source');
  function vehicleOptions(){
-   const group=document.createElement('optgroup');group.label='Z průzkumu fotografií a ortofota';
+   const group=document.createElement('optgroup');group.label='Z průzkumu fotografií, plánů a ortofota';
    for(const v of vehicles)group.append(new Option(d.zones[v.zone].name+' · '+v.title,v.id));
    vehicleChoice.append(group);
    $('vehicle-summary').textContent=(data.vehicles?.length||0)+' původní + '+vehicles.length+' nových';
@@ -57,7 +57,7 @@ export function findings(data,choose,ctx){
  function go(id){
    const o=all.get(id),z=d.zones[id];if(!o&&!z)return;
    const s=ctx();let mask=s.surveyMask;
-   if(z&&mask==='none')mask='all';
+   if(z&&mask==='none'||o?.sourceKind==='plan')mask='all';
    if(o&&((mask==='ortho'&&!o.tile)||(mask==='photo'&&o.tile)||mask==='none'))mask='all';
    let groups=s.cityGroups.slice();
    if(o&&motorOrWheel.has(o.model)&&!groups.includes('vozidla'))groups.push('vozidla');
@@ -78,7 +78,7 @@ export function findings(data,choose,ctx){
     if(features.dataset.surveyStreet!==s.street){
       features.querySelector('optgroup[data-findings]')?.remove();
       if(nearby.length){
-       const g=document.createElement('optgroup');g.label='Nálezy z fotografií a ortofota';g.dataset.findings='1';
+       const g=document.createElement('optgroup');g.label='Nálezy z fotografií, plánů a ortofota';g.dataset.findings='1';
        for(const entry of nearby)g.append(new Option(entry.title,entry.id));
        features.append(g);
       }
@@ -91,10 +91,10 @@ export function findings(data,choose,ctx){
     if(nearby.length)counts.push('z toho nových '+nearby.length);
     $('street-counts').textContent=counts.join(' · ');
    }
-   const period=$('n-compare'),wide=zone==='siroka',brew=zone==='pivovar',early=(!!o?.comparison||['siroka-01','siroka-02'].includes(v))&&(!brew||['all','photo'].includes(s.surveyMask)),market=zone==='trh',station=zone==='brana',depot=zone==='nadrazi';
-   period.hidden=!wide&&!brew&&!depot&&!station&&!market&&zone!=='mir';period.style.display=period.hidden?'none':'flex';
+   const period=$('n-compare'),sugar=zone==='cukrovar',wide=zone==='siroka',brew=zone==='pivovar',early=(!!o?.comparison||['siroka-01','siroka-02'].includes(v))&&(!brew||['all','photo'].includes(s.surveyMask)),market=zone==='trh',station=zone==='brana',depot=zone==='nadrazi';
+   period.hidden=!sugar&&!wide&&!brew&&!depot&&!station&&!market&&zone!=='mir';period.style.display=period.hidden?'none':'flex';
    if(!period.hidden){
-     const choices=wide?[['siroka-04','Kolem 1913'],['siroka-08','Při demolici']]:brew?[[ 'pivovar','Porost 1964'],['pivovar-01','Park na fotografii']]:depot?[['nadrazi','Autobusy'],['nadrazi-08','Staré nádraží']]:station?[['brana','Autobusy a okolí'],['brana-14','Tramvaj u Kulové']]:market?[['trh','Trh a okolí'],['trh-28','Starší doprava']]:[['mir','Smíšený pohled'],['mir-31','Starší dlažba']];
+     const choices=sugar?[['cukrovar','Bez vybavení'],['cukrovar-01','Vlečka a stožár']]:wide?[['siroka-04','Kolem 1913'],['siroka-08','Při demolici']]:brew?[[ 'pivovar','Porost 1964'],['pivovar-01','Park na fotografii']]:depot?[['nadrazi','Autobusy'],['nadrazi-08','Staré nádraží']]:station?[['brana','Autobusy a okolí'],['brana-14','Tramvaj u Kulové']]:market?[['trh','Trh a okolí'],['trh-28','Starší doprava']]:[['mir','Smíšený pohled'],['mir-31','Starší dlažba']];
      [...period.querySelectorAll('button')].forEach((el,i)=>{
        el.dataset.nPeriod=choices[i][0];el.textContent=choices[i][1];
        el.setAttribute('aria-pressed',String(early===(i===1)));
@@ -113,6 +113,11 @@ export function findings(data,choose,ctx){
    if(wide){
      $('scale').textContent=early?'Při demolici · rok neznámý':'Kolem roku 1913 · podle pohlednice';
      msg.textContent+=' Přepnutí mění povrch, strom a vybavení u čp. 174. Okolní domy zůstávají ve zvolené vrstvě.';
+   }else if(sugar){
+     $('scale').textContent=early?'Cukrovar · odhad podle nedatované fotografie':'Cukrovar · společná zástavba podle plánu';
+     if(early)msg.textContent+=' Volba Bez vybavení skryje tři prvky staršího dvora.';
+   }else if(o?.sourceKind==='plan'){
+     $('scale').textContent='Podle plánu z roku 1938 · nízký reliéf';
    }else if(early){
      $('scale').textContent=brew?'Nedatovaná fotografie · cesty podle plánu 1938':depot?'Staré nádraží · dva nedatované pohledy':station?'III. náměstí · odhad podle nedatovaného snímku':market?'Starší doprava · odhad podle dvou záběrů':'Starší dlažba a osvětlení · odhad podle snímků';
      msg.textContent+=brew?' Dočasně se skryje pouze výplň porostu v parku. Tlačítko Porost 1964 ji vrátí.':depot?' Pohled spojuje průčelí a vzdálenější kolejiště ze dvou nedatovaných snímků. Autobusy a mladší vybavení se dočasně skryjí.':station?' V tomto pohledu se dočasně skryje mladší autobusové stanoviště, jiné vozy a výlep na náměstí.':market?' Pohled spojuje dvě nedatované fotografie. Stánky a vozy tržnice z roku 1975 jsou skryté.':' Srovnání mění dlažbu, stožáry a dopravu. Budovy zůstávají ve zvolené vrstvě.';
@@ -187,11 +192,11 @@ export function findings(data,choose,ctx){
     const [w,h]=s.size;
     if(field){
      $('n-title').textContent=focus?.title||s.title;
-     $('n-reason').textContent=focus?(focus.reason||focus.note):field.length?'Klikněte na zákres nebo vyberte detail ze seznamu. Zobrazují se jen přírůstky z této dávky.':'V tomto poli nepřibyly nové zákresy. Starší vrstvy atlasu a nerozlišitelné objekty nejsou v počtu zahrnuty.';
+     $('n-reason').textContent=focus?(focus.reason||focus.note):field.length?'Klikněte na zákres nebo vyberte detail ze seznamu. Zobrazují se jen přírůstky z této vrstvy.':'V tomto poli nepřibyly nové zákresy. Starší vrstvy atlasu a nerozlišitelné objekty nejsou v počtu zahrnuty.';
      $('n-location').textContent=focus?'S-JTSK · '+(d.crs.origin5514[0]+focus.at[0]).toFixed(1)+' / '+(d.crs.origin5514[1]-focus.at[1]).toFixed(1)+' m · '+focus.id:'Pole '+s.key+' · 600 × 600 m · sever nahoře';
      caption.textContent=focus?'Výřez pole '+s.key+' · odhad polohy':'Jednotlivé koruny '+field.filter(r=>r.view).length+' · plochy '+field.filter(r=>r.parts).length+' · drobné prvky '+field.filter(r=>r.zone).length;
     }
-    if(s.bounds)caption.textContent+=' · '+(rec.tile?'zákres podle snímku z roku 1964':'orientační umístění podle dobové fotografie');
+    if(s.bounds)caption.textContent+=' · '+(rec.sourceKind==='plan'?'zákres podle plánu z roku 1938':rec.tile?'zákres podle snímku z roku 1964':'orientační umístění podle dobové fotografie');
     const origin=s.corner||s.bounds,scale=s.scale||2.4;
     const project=p=>[(p[0]-origin[0])*scale,(p[1]-origin[1])*scale];
     const mark=r=>{

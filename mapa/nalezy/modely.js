@@ -5,7 +5,7 @@ import {hasCrowns} from '../vzhled.js';
 
 const rad=Math.PI/180, V=(...p)=>new T.Vector3(...p);
 const iron=0x46534d,bronze=0x476259,stone=0xc6b69b,light=0xffefbc,glass=0x354851,oak=0x855937,green=0x6d9145;
-const kinds={longVehicle:'doprava',yardVehicle:'doprava',paleTree:'zelen',railCar:'doprava',fir:'zelen',sapling:'zelen',coachLamp:'svetla',postLamp:'svetla',brush:'zelen',periodSconce:'svetla',heritageTram:'doprava',bicycle:'doprava',pram:'doprava',flatbed:'doprava',saloon:'doprava',car:'doprava',bus:'doprava',scooter:'doprava',van:'doprava',tram:'doprava',double:'svetla',lamp:'svetla',lantern:'svetla',wall:'svetla',shrub:'zelen',hedge:'zelen',crown:'zelen',pollard:'zelen'};
+const kinds={hookPost:'svetla',longVehicle:'doprava',yardVehicle:'doprava',paleTree:'zelen',railCar:'doprava',fir:'zelen',sapling:'zelen',coachLamp:'svetla',postLamp:'svetla',brush:'zelen',periodSconce:'svetla',heritageTram:'doprava',bicycle:'doprava',pram:'doprava',flatbed:'doprava',saloon:'doprava',car:'doprava',bus:'doprava',scooter:'doprava',van:'doprava',tram:'doprava',double:'svetla',lamp:'svetla',lantern:'svetla',wall:'svetla',shrub:'zelen',hedge:'zelen',crown:'zelen',pollard:'zelen'};
 function model(r) {
  const g=new T.Group(),m=r.model,len=r.length||2;
  const put=(geo,color,x=0,y=0,z=0,part='body')=>{
@@ -578,6 +578,77 @@ function model(r) {
   }
   if(!torn)box(2.61,.083,.32,-.13,1.018,-.14,0xb8a282,'paving').rotation.set(.056,.18,.11);
  }
+ // Cukrovar. Snímek F60 ukazuje profil v dlažbě, nikoliv volný štěrk a pražce.
+ if(m==='insetRail'){
+  const w=r.wide,half=w/2;
+  box(len,.081,w,0,.042,0,0xa59c8e,'paving');
+  for(const z of [-.718,.718]){
+   box(len,.024,.188,0,.092,z,0x514b43,'paving');
+   box(len,.026,.076,0,.115,z+Math.sign(z)*.026,0x928b7f,'paving');
+   box(len,.01,.055,0,.13,z+Math.sign(z)*.026,0xc0bdb2,'paving');
+  }
+  const paving=[[],[],[],[]];
+  for(const [a,b] of [[-half,-.814],[-.622,.622],[.814,half]]){
+   const rows=Math.round((b-a)/.19),width=(b-a)/rows,N=Math.ceil(len/.31),run=len/N;
+   for(let j=0;j<rows;j++){
+    const shift=(j%2)*.5;
+    for(let i=0;i<N+(j%2);i++){
+     const l=Math.max(0,i-shift)*run,h=Math.min(N,i+1-shift)*run;
+     const u=l-len/2+.007,v=h-len/2-.007,x=a+j*width+.006,z=a+(j+1)*width-.006;
+     paving[(i*7+j*3+Math.floor(i/7))%4].push(u,0,x,u,0,z,v,0,z,u,0,x,v,0,z,v,0,x);
+    }
+   }
+  }
+  paving.forEach((v,i)=>{
+   const geo=new T.BufferGeometry();
+   geo.setAttribute('position',new T.Float32BufferAttribute(v,3));geo.computeVertexNormals();
+   put(geo,[0xbab1a1,0xc2b9a7,0xb7af9c,0xaea694][i],0,.094,0,'paving');
+  });
+ }
+ if(m==='hookPost'){
+  const h=r.high,base=0x5d5a50;
+  pole(0,0,0,.125,.17,.158,base);
+  pole(0,0,.122,.78,.111,.085,base);
+  pole(0,0,.78,h-.25,.073,.04,0x4c5049);
+  for(const y of [.13,.72,2.52,h-.7])pole(0,0,y,y+.048,y<1?.128:.084,y<1?.123:.081,0x414740);
+  arc([0,h-.25,0],[0,h+.016,0],[-.192,h+.016,0],.039);
+  arc([-.192,h+.016,0],[-.351,h+.016,0],[-.37,h-.115,0],.038);
+ }
+ if(m==='yardBlock'){
+  // Viditelná je jen čelní stěna a zkosení.
+  const s=new T.Shape();s.moveTo(-.3,0);s.lineTo(-.19,.425);s.lineTo(.18,.425);s.lineTo(.3,0);s.closePath();
+  const geo=new T.ExtrudeGeometry(s,{depth:r.length,steps:1,bevelEnabled:false});
+  geo.rotateY(Math.PI/2);put(geo,0xbeb39b,-r.length/2,0,0);
+  box(r.length-.015,.02,.355,0,.432,0,0xd3cbb6);
+ }
+ if(m==='stairPath'){
+  // Nízký reliéf zachovává plochý terén. Lom a podesty dokládá list z r. 1938.
+  const q=r.axis,w=r.wide;
+  const frame=(a,b)=>{
+    const dx=b[0]-a[0],dz=b[1]-a[1],L=Math.hypot(dx,dz),az=Math.atan2(dz,dx);
+    return (at,len,y,h,width,color,offset=0)=>{
+     const x=a[0]+(at*dx-offset*dz)/L-r.at[0],z=a[1]+(at*dz+offset*dx)/L-r.at[1];
+     box(len,h,width,x,y,z,color,'paving').rotation.y=-az;
+    };
+  };
+  for(let i=1;i<q.length;i++){
+   const a=q[i-1],b=q[i],L=Math.hypot(b[0]-a[0],b[1]-a[1]),piece=frame(a,b);
+   const usable=L-.36,n=i===1?5:3,interval=usable/n;
+   piece(L/2,L-.26,.036,.072,w,0xa99e8c);
+   for(const side of [-1,1])piece(L/2,usable,.135,.27,.15,0xbeb29a,side*(w/2-.078));
+   for(let j=0;j<n;j++){
+    const start=.18+j*interval,landing=interval-1.6;
+    piece(start+landing/2,landing-.02,.088,.055,w-.32,0xc6bba6);
+    for(let k=0;k<4;k++){
+     const h=.14+(3-k)*.028;
+     piece(start+landing+(k+.5)*.4,.389,h/2,h,w-.32,k%2?0xc1b499:0xd9ccb4);
+     piece(start+landing+(k+1)*.4-.029,.045,h+.008,.016,w-.32,0xe2d6c1);
+    }
+   }
+  }
+  const corner=q[1];
+  box(w-.24,.13,w-.24,corner[0]-r.at[0],.064,corner[1]-r.at[1],0xb8ab96,'paving').rotation.y=-.12;
+ }
  if(m==='yardTracks'){
    // One source and one picking record for the bundle. Simple top faces for the sleepers.
    const sleepers=new T.PlaneGeometry(.225,2.52).rotateX(-Math.PI/2);
@@ -1028,7 +1099,7 @@ export function addObservations(scene,data,appearance,redraw) {
   });
  }
  for(const r of data.objects){
-  const g=model(r);storeMesh(g,r,kinds[r.model]||'mesto',r.tile?'ortho':'photo');
+  const g=model(r);storeMesh(g,r,kinds[r.model]||'mesto',r.sourceKind==='plan'?'plan':r.tile?'ortho':'photo');
   const box=new T.Box3().setFromObject(g);
   const center=box.getCenter(V());
   if(r.model==='footbridge')center.set(r.at[0],g.position.y+.205,r.at[1]);
@@ -1044,6 +1115,8 @@ export function addObservations(scene,data,appearance,redraw) {
   if(r.id==='uzka-01')center.set(r.at[0]+.736*Math.cos(r.angle*rad),g.position.y+r.high-.124,r.at[1]+.736*Math.sin(r.angle*rad));
   if(r.id==='uzka-08')center.set(r.at[0],g.position.y+.124,r.at[1]);
   if(r.id==='uzka-09')center.set(r.at[0]+.47*Math.cos(r.angle*rad),g.position.y+.33,r.at[1]+.47*Math.sin(r.angle*rad));
+  if(r.model==='hookPost')center.set(r.at[0],g.position.y+r.high*.51,r.at[1]);
+  if(r.model==='insetRail'||r.model==='stairPath')center.set(r.at[0],g.position.y+.12,r.at[1]);
   if(r.model==='isolators')center.set(r.at[0],g.position.y+r.high,r.at[1]);
   if(r.model==='coachLamp')center.set(r.at[0]+.33*Math.cos(r.angle*rad),g.position.y+4.41,r.at[1]+.33*Math.sin(r.angle*rad));
   if(r.model==='wireSet')center.set(r.at[0],g.position.y+r.high-.21+.16,r.at[1]);
@@ -1085,7 +1158,7 @@ export function addObservations(scene,data,appearance,redraw) {
     }
    }
    storeMesh(g,r,r.kind==='voda'?'voda':r.canopyPoints?'porost':'zahrady','ortho');
-   const box=new T.Box3().setFromObject(g);points.set(r.id,{box,center:r.kind==='oval'||r.kind==='voda'||r.kind==='svetly_pas'?V(r.at[0],.097,r.at[1]):box.getCenter(V())});
+   const box=new T.Box3().setFromObject(g);points.set(r.id,{box,center:r.canopyPoints||r.kind==='oval'||r.kind==='voda'||r.kind==='svetly_pas'?V(r.at[0],.097,r.at[1]):box.getCenter(V())});
  }
  for(const b of geometry.values()){
    const geo=new T.BufferGeometry();
@@ -1106,6 +1179,8 @@ export function addObservations(scene,data,appearance,redraw) {
  function visible(b){
   const historical=comparedStreet();
   if((b.period==='rozebrana-siroka'&&historical!==28)||(b.period==='siroka-1913'&&historical===28))return false;
+  if(b.period==='cukrovar-drive'&&historical!==62)return false;
+  if(b.source==='plan'&&filter!=='all')return false;
   if(b.period==='park-pivovar'&&historical!==7)return false;
   if((b.period==='depot'&&historical===128)||(b.period==='stare-nadrazi'&&historical!==128))return false;
   if((b.period==='station'&&historical===112)||(b.period==='tramvaj-treti'&&historical!==112))return false;
@@ -1126,7 +1201,7 @@ export function addObservations(scene,data,appearance,redraw) {
   for(const b of batches)b.m.visible=visible(b);
   stands.configure(mode,groups.includes('porost')&&(filter==='all'||filter==='ortho'),quality);
   const p=points.get(selected);
-  outline.visible=!!p&&!['voda','oval','travnik'].includes(items.get(selected)?.kind)&&selected!=='brana-14'&&!['squarePaving','sidewalk','tramTrack','contactWire','yardTracks','platform','wireSet','cobbles','fanPaving','trench','rubble','walk','parterre','footbridge','quay','schoolFence','terrace','brewGate','brewWall'].includes(items.get(selected)?.model)&&batches.some(b=>b.m.visible&&b.ends.some(e=>e.record.id===selected));
+  outline.visible=!!p&&!['voda','oval','travnik','porost','svetly_pas'].includes(items.get(selected)?.kind)&&selected!=='brana-14'&&!['stairPath','insetRail','squarePaving','sidewalk','tramTrack','contactWire','yardTracks','platform','wireSet','cobbles','fanPaving','trench','rubble','walk','parterre','footbridge','quay','schoolFence','terrace','brewGate','brewWall'].includes(items.get(selected)?.model)&&batches.some(b=>b.m.visible&&b.ends.some(e=>e.record.id===selected));
   if(outline.visible)outline.box.copy(p.box).expandByScalar(.24);
   appearance.changed();redraw()
  }
@@ -1227,9 +1302,15 @@ export function addObservations(scene,data,appearance,redraw) {
    if(o.model==='rubble'){dir.set(.24,.62,.97);distance=narrow?8.3:7.25}
    return [c,c.clone().addScaledVector(dir.normalize(),distance)];
   }
+  if(o?.zone==='cukrovar'||id==='cukrovar'){
+   if(o?.model==='insetRail')dir.set(.124,1,.95);
+   else if(o?.model==='hookPost')dir.set(-.37,.43,1);
+   else dir.set(-.48,.76,1);
+  }
+  if(o?.model==='stairPath')dir.set(.74,1.22,.39);
   if(o?.model==='fanPaving')dir.set(-.69,1,.74);
   if(o?.id==='okruzni-03')dir.set(-.24,1,.78);
-  const distance=size*1.34/Math.min(1,aspect);
+  const distance=size*(o?.model==='insetRail'?1.68:1.34)/Math.min(1,aspect);
   return [c,c.clone().addScaledVector(dir.normalize(),distance)]
  }
  function pick(ray){

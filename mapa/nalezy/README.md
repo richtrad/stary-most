@@ -1,6 +1,6 @@
 # Nálezy v ortofotu a dobových snímcích Mostu
 
-Aktualizace z 22. prosince 2026 rozšiřuje soubor z 283 na 1 208 záznamů. Na I. náměstí lze přepnout [starší dlažbu a řadu stožárů](https://richtrad.github.io/stary-most/mapa/?view=street&street=110&nalez=mir-31) a [smíšený pohled s vozidly](https://richtrad.github.io/stary-most/mapa/?view=street&street=110&nalez=mir). U staršího pohledu se mění povrch, lampy a doprava na náměstí. Budovy i pomník zůstávají společné. Není znám přesný rok pohlednice F9 ani shoda jednotlivých stožárů se záběrem F35 kolem roku 1931. Mřížka a čtyři sloupy představují odhad. Vozy na záběrech F1, F2 a F7 nemusely na místě stát současně. Obrysy světlejšího pásu u Jeronýmova náměstí a otevřené plochy u čp. 1020 vycházejí z ortofota, ale účel těchto ploch zůstává nejasný.
+Aktualizace z 22. prosince 2026 rozšiřuje soubor z 283 na 1 338 záznamů. Na I. náměstí lze přepnout [starší dlažbu a řadu stožárů](https://richtrad.github.io/stary-most/mapa/?view=street&street=110&nalez=mir-31) a [smíšený pohled s vozidly](https://richtrad.github.io/stary-most/mapa/?view=street&street=110&nalez=mir). U staršího pohledu se mění povrch, lampy a doprava na náměstí. Budovy i pomník zůstávají společné. Není znám přesný rok pohlednice F9 ani shoda jednotlivých stožárů se záběrem F35 kolem roku 1931. Mřížka a čtyři sloupy představují odhad. Vozy na záběrech F1, F2 a F7 nemusely na místě stát současně. Obrysy světlejšího pásu u Jeronýmova náměstí a otevřené plochy u čp. 1020 vycházejí z ortofota, ale účel těchto ploch zůstává nejasný.
 
 Na [II. náměstí](https://richtrad.github.io/stary-most/mapa/?view=street&street=111&nalez=trh-28) lze přepnout mezi trhem a starší dopravou. Tramvaj a část oblouku před kostelem vycházejí z F44. Otevřený nákladní vůz, menší automobil a úsek severního stromořadí vycházejí z F8. Tyto nedatované pohledy se v prostoru doplňují. Nemusely vzniknout ve stejném roce. Trasa kolejí vyjadřuje odhad mezi rohem kostela a ústím ulice Minoritů. Šest korun v řadě je ilustrací podle fotografie.
 
@@ -36,6 +36,12 @@ V [Úzké u čp. 35](https://richtrad.github.io/stary-most/mapa/?view=street&str
 
 Na jihovýchodě přibylo 169 pravděpodobných korun, jedenáct úseků možných cest včetně [rozcestí v Rudolicích](https://richtrad.github.io/stary-most/mapa/?view=street&street=16&nalez=N64-P63) a [ohyb koryta](https://richtrad.github.io/stary-most/mapa/?view=street&street=123&nalez=N64-P61). Jeho severní pokračování vychází v GIS do Zelinářské, tuto část je třeba znovu zaměřit. Číslo nejbližší ulice u vzdálených zákresů slouží jen k navigaci. U vozidla a sloupů na starším snímku rudolické návsi chybí bezpečná poloha.
 
+U [cukrovaru čp. 420](https://richtrad.github.io/stary-most/mapa/?view=street&street=62&nalez=cukrovar-01) můžete zobrazit vlečku v dlažbě, [stožár se zahnutým koncem](https://richtrad.github.io/stary-most/mapa/?view=street&street=62&nalez=cukrovar-02) a nízký blok. Na snímku F60 není uvedený rok. Tmavá linie vedle západního křídla na plánu z roku 1938 pomáhá určit směr, její shoda s kolejí je odhad. Volba **Bez vybavení** skryje všechny tři objekty. Společný půdorys areálu se liší od ortofota z roku 1964.
+
+[Schodiště u sv. Václava](https://richtrad.github.io/stary-most/mapa/?view=street&street=113&nalez=vaclav-12) je naznačeno nízkým reliéfem podle půdorysu z roku 1938. Pro skutečné převýšení a počet schodů chybí podklady. Pákové zařízení, povoz i plot na starší kresbě F54 mají pouze značky v obraze.
+
+Na jižním okraji přibylo 106 pravděpodobných korun, [cesta mezi stromy](https://richtrad.github.io/stary-most/mapa/?view=street&street=119&nalez=N64-P88) a dalších 17 světlých stop. Některé mohou být vyjeté koleje. Dva pásy porostu v polích 7B a 7D mají samostatný obrys s ilustrační výplní.
+
 Zákres a schematické modely zpracoval OpenAI · Codex. Autoři a původ obrazových podkladů jsou uvedeni u jednotlivých pramenů. Soubor zachycuje různé roky. Například tržiště na II. náměstí vychází z fotografie z roku 1975, zatímco tramvaj u Fučíkových sadů vychází z pohledu kolem roku 1950.
 
 ## Použití v atlasu
@@ -49,21 +55,21 @@ V nabídce **Nálezy z fotografií** lze vybrat místo a předmět. Tlačítko *
 - [Šmeralovo náměstí](https://richtrad.github.io/stary-most/mapa/?view=street&street=112&nalez=brana)
 - [Výsadba na východě](https://richtrad.github.io/stary-most/mapa/?view=street&street=118&nalez=N64-P04)
 
-V nabídce **Prohlédnout ortofoto 1964** je mřížka osmi řad a pěti sloupců. Ve 37 polích je celkem 974 nových zákresů přímo z leteckého snímku. Kliknutím na zákres nebo výběrem ze seznamu otevřete zvětšený výřez. Tlačítko **Přiblížit v mapě** vrátí pohled ke stejnému objektu ve 3D. Číslo v poli udává počet zákresů v této vrstvě. Samotné číslo neříká, zda už proběhla podrobná kontrola pole.
+V nabídce **Prohlédnout ortofoto 1964** je mřížka osmi řad a pěti sloupců. Ve 37 polích je celkem 1 100 nových zákresů přímo z leteckého snímku. Kliknutím na zákres nebo výběrem ze seznamu otevřete zvětšený výřez. Tlačítko **Přiblížit v mapě** vrátí pohled ke stejnému objektu ve 3D. Číslo v poli udává počet zákresů v této vrstvě. Samotné číslo neříká, zda už proběhla podrobná kontrola pole.
 
 ## Co bylo možné rozlišit
 
 | Podklad | Přírůstek | Význam |
 | --- | ---: | --- |
-| Městské ortofoto 1964 | 875 | Pravděpodobné středy jednotlivých korun. Stín a koruna mohou splývat. |
-| Městské ortofoto 1964 | 72 | Šest souvislých porostů, čtyři sady, čtrnáct zahradních či upravených ploch, třicet pět světlých pásů možných cest, sedm vodních ploch, pět částí sportovišť a jeden dvůr. |
-| Fotografie a ortofoto | 261 | Schematické objekty ve 26 lokalitách. Přímý odkaz na letecký podklad má 27 objektů. U ostatních rozhoduje pozemní pohled. |
+| Městské ortofoto 1964 | 981 | Pravděpodobné středy jednotlivých korun. Stín a koruna mohou splývat. |
+| Městské ortofoto 1964 | 92 | Osm souvislých porostů, čtyři sady, čtrnáct zahradních či upravených ploch, padesát tři světlých pásů možných cest, sedm vodních ploch, pět částí sportovišť a jeden dvůr. |
+| Fotografie, plány a ortofoto | 265 | Schematické objekty ve 27 lokalitách. Přímý odkaz na letecký podklad má 27 objektů. Schodiště u sv. Václava vychází z plánů, u ostatních rozhoduje pozemní pohled. |
 
-U jednotlivých korun stoupl počet z 300 na 1 175. Deset nových obrysů porostů a sadů obsahuje 2 596 ilustračních korun. Do inventury jednotlivých stromů nevstupují. Mimo ni jsou také jednotlivé stromy a řady zachycené pouze z ulice. Některé mohou být na snímcích z různých let totožné.
+U jednotlivých korun stoupl počet z 300 na 1 281. Dvanáct nových obrysů porostů a sadů obsahuje 2 642 ilustračních korun. Do inventury jednotlivých stromů nevstupují. Mimo ni jsou také jednotlivé stromy a řady zachycené pouze z ulice. Některé mohou být na snímcích z různých let totožné.
 
 Inventura vychází ze 40 polí městského ortofota o straně 600 metrů, celkem 14,4 km². Každý výřez má 1 440 × 1 440 pixelů. Hustota exportu neurčuje přesnost měření ani rozlišení původního negativu. Rozsah prohlídky nezaručuje úplnost nálezů. Obrysy ploch pro scénu jsou místy zkrácené podle průběhu zástavby a cest. Ulice je orientační vazba podle blízkosti. Zejména v krajině může být vzdálená.
 
-V 46 fotografiích a dvou kresbách je 154 označených pozorování. Pro prostorové objekty se podařilo použít 137 pozorování ze 43 fotografií. Jeden záběr může dokládat celou řadu předmětů a více záběrů stejný předmět. Ostatní pozorování jsou dostupná v nabídce snímků, včetně duplicit, kreseb a detailů s nejasnou polohou. Poloha fotoaparátu se do mapy nepřenáší jako poloha předmětu. U šesti archivních snímků je veřejně k dispozici jen popis. Ostatní obrazy se načítají z městského GIS.
+V 46 fotografiích a dvou kresbách je 155 označených pozorování. Pro prostorové objekty se podařilo použít 140 pozorování ze 44 fotografií. Jeden záběr může dokládat celou řadu předmětů a více záběrů stejný předmět. Ostatní pozorování jsou dostupná v nabídce snímků, včetně duplicit, kreseb a detailů s nejasnou polohou. Poloha fotoaparátu se do mapy nepřenáší jako poloha předmětu. U šesti archivních snímků je veřejně k dispozici jen popis. Ostatní obrazy se načítají z městského GIS.
 
 Přesné rozestupy, výšky, typy vozidel, výtvarné zjednodušení a barvy jsou odhady. Totéž platí pro podobu dočasného vybavení trhu. Obrázek autobusu typu 706 RTO vyjadřuje možnou podobu vozidla. Jeho typ nelze určit ze světlé siluety na leteckém snímku. U čp. 400 je rozpor v identifikaci parcely popsán přímo v kartě stromu.
 
