@@ -1,6 +1,6 @@
 # Nálezy v ortofotu a dobových snímcích Mostu
 
-Aktualizace z 23. prosince 2026 rozšiřuje soubor z 283 na 1 700 záznamů. Na I. náměstí lze přepnout [starší dlažbu a řadu stožárů](https://richtrad.github.io/stary-most/mapa/?view=street&street=110&nalez=mir-31) a [smíšený pohled s vozidly](https://richtrad.github.io/stary-most/mapa/?view=street&street=110&nalez=mir). U staršího pohledu se mění povrch, lampy a doprava na náměstí. Budovy i pomník zůstávají společné. Není znám přesný rok pohlednice F9 ani shoda jednotlivých stožárů se záběrem F35 kolem roku 1931. Mřížka a čtyři sloupy představují odhad. Vozy na záběrech F1, F2 a F7 nemusely na místě stát současně. Obrysy světlejšího pásu u Jeronýmova náměstí a otevřené plochy u čp. 1020 vycházejí z ortofota, ale účel těchto ploch zůstává nejasný.
+Aktualizace z 23. prosince 2026 rozšiřuje soubor z 283 na 1 764 záznamů. Na I. náměstí lze přepnout [starší dlažbu a řadu stožárů](https://richtrad.github.io/stary-most/mapa/?view=street&street=110&nalez=mir-31) a [smíšený pohled s vozidly](https://richtrad.github.io/stary-most/mapa/?view=street&street=110&nalez=mir). U staršího pohledu se mění povrch, lampy a doprava na náměstí. Budovy i pomník zůstávají společné. Není znám přesný rok pohlednice F9 ani shoda jednotlivých stožárů se záběrem F35 kolem roku 1931. Mřížka a čtyři sloupy představují odhad. Vozy na záběrech F1, F2 a F7 nemusely na místě stát současně. Obrysy světlejšího pásu u Jeronýmova náměstí a otevřené plochy u čp. 1020 vycházejí z ortofota, ale účel těchto ploch zůstává nejasný.
 
 Na [II. náměstí](https://richtrad.github.io/stary-most/mapa/?view=street&street=111&nalez=trh-28) lze přepnout mezi trhem a starší dopravou. Tramvaj a část oblouku před kostelem vycházejí z F44. Otevřený nákladní vůz, menší automobil a úsek severního stromořadí vycházejí z F8. Tyto nedatované pohledy se v prostoru doplňují. Nemusely vzniknout ve stejném roce. Trasa kolejí vyjadřuje odhad mezi rohem kostela a ústím ulice Minoritů. Šest korun v řadě je ilustrací podle fotografie.
 
@@ -62,6 +62,10 @@ V ohybu Kabátnické je na fotografii směrem ke kostelu vidět [laťová branka
 
 Na východě se podařilo oddělit [zahrady nad násypem](https://richtrad.github.io/stary-most/mapa/?view=street&street=62&nalez=N64-P191) od světlých pásů, které mohou být cestami i okraji těžebních teras. Roky 1952 a 1975 se tu od záběru z roku 1964 podstatně liší. Černé stíny ve svazích nejsou dostatečným podkladem pro zákres stromů nebo vodních ploch.
 
+[Ohyb toku u Zelinářské](https://richtrad.github.io/stary-most/mapa/?view=street&street=123&nalez=N64-P208) spojuje dva dříve oddělené úseky. Světlá cesta vede po západním břehu. Její zatáčka a navazující část Konětopské jsou v modelu posunuté podle snímku z roku 1964. Osy městského GIS zůstávají v původní poloze. Přesnou šířku břehu, obrubníky ani most v tomto místě z podkladů nevyčteme.
+
+Na západní straně Šmeralova náměstí jsou na ortofotu z roku 1964 [tři další protáhlé stopy](https://richtrad.github.io/stary-most/mapa/?view=street&street=112&nalez=brana-23). Jejich velikost odpovídá delším vozidlům. Na fotografii Fučíkových sadů je před stromy vidět [další světlý sloup](https://richtrad.github.io/stary-most/mapa/?view=street&street=9&nalez=sad-13). Polohu paty jsme odhadli podle okraje parkové cesty. Na východě se podařilo navázat [dvě cesty v polích](https://richtrad.github.io/stary-most/mapa/?view=street&street=125&nalez=N64-P212). V přilehlé výsadbě jsou malé koruny ilustrační. Letecký snímek z roku 1975 ukazuje pozdější podobu sadu.
+
 Zákres a schematické modely zpracoval OpenAI · Codex. Autoři a původ obrazových podkladů jsou uvedeni u jednotlivých pramenů. Soubor zachycuje různé roky. Například tržiště na II. náměstí vychází z fotografie z roku 1975, zatímco tramvaj u Fučíkových sadů vychází z pohledu kolem roku 1950.
 
 ## Použití v atlasu
@@ -75,17 +79,17 @@ V nabídce **Nálezy z fotografií** lze vybrat místo a předmět. Tlačítko *
 - [Šmeralovo náměstí](https://richtrad.github.io/stary-most/mapa/?view=street&street=112&nalez=brana)
 - [Výsadba na východě](https://richtrad.github.io/stary-most/mapa/?view=street&street=118&nalez=N64-P04)
 
-V nabídce **Prohlédnout ortofoto 1964** je mřížka osmi řad a pěti sloupců. Ve 40 polích je celkem 1 461 nových zákresů přímo z leteckého snímku. Kliknutím na zákres nebo výběrem ze seznamu otevřete zvětšený výřez. Tlačítko **Přiblížit v mapě** vrátí pohled ke stejnému objektu ve 3D. Číslo v poli udává počet zákresů v této vrstvě. Samotné číslo neříká, zda už proběhla podrobná kontrola pole.
+V nabídce **Prohlédnout ortofoto 1964** je mřížka osmi řad a pěti sloupců. Ve 40 polích je celkem 1 524 nových zákresů přímo z leteckého snímku. Kliknutím na zákres nebo výběrem ze seznamu otevřete zvětšený výřez. Tlačítko **Přiblížit v mapě** vrátí pohled ke stejnému objektu ve 3D. Číslo v poli udává počet zákresů v této vrstvě. Samotné číslo neříká, zda už proběhla podrobná kontrola pole.
 
 ## Co bylo možné rozlišit
 
 | Podklad | Přírůstek | Význam |
 | --- | ---: | --- |
-| Městské ortofoto 1964 | 1 201 | Pravděpodobné středy jednotlivých korun. Stín a koruna mohou splývat. |
-| Městské ortofoto 1964 | 197 | 20 souvislých porostů, 4 sady, 29 zahradních či upravených ploch, 127 světlých pásů možných cest, 8 vodních ploch, 7 částí sportovišť a 2 dvory. |
-| Fotografie, plány a ortofoto | 302 | Schematické objekty ve 30 lokalitách. Přímý odkaz na letecký podklad má 63 objektů. Schodiště u sv. Václava vychází z plánů, u ostatních rozhoduje pozemní pohled. |
+| Městské ortofoto 1964 | 1 234 | Pravděpodobné středy jednotlivých korun. Stín a koruna mohou splývat. |
+| Městské ortofoto 1964 | 224 | 21 souvislých porostů, 5 sadů, 36 zahradních či upravených ploch, 144 světlých pásů možných cest, 9 vodních ploch, 7 částí sportovišť a 2 dvory. |
+| Fotografie, plány a ortofoto | 306 | Schematické objekty ve 30 lokalitách. Přímý odkaz na letecký podklad má 66 objektů. Schodiště u sv. Václava vychází z plánů, u ostatních rozhoduje pozemní pohled. |
 
-U jednotlivých korun stoupl počet z 300 na 1 501. Celkem 24 nových obrysů porostů a sadů obsahuje 3 216 ilustračních korun. Do inventury jednotlivých stromů nevstupují. Mimo ni jsou také jednotlivé stromy a řady zachycené pouze z ulice. Některé mohou být na snímcích z různých let totožné.
+U jednotlivých korun stoupl počet z 300 na 1 534. Celkem 26 nových obrysů porostů a sadů obsahuje 3 249 ilustračních korun. Do inventury jednotlivých stromů nevstupují. Mimo ni jsou také jednotlivé stromy a řady zachycené pouze z ulice. Některé mohou být na snímcích z různých let totožné.
 
 Inventura vychází ze 40 polí městského ortofota o straně 600 metrů, celkem 14,4 km². Každý výřez má 1 440 × 1 440 pixelů. Hustota exportu neurčuje přesnost měření ani rozlišení původního negativu. Rozsah prohlídky nezaručuje úplnost nálezů. Obrysy ploch pro scénu jsou místy zkrácené podle průběhu zástavby a cest. Ulice je orientační vazba podle blízkosti. Zejména v krajině může být vzdálená.
 

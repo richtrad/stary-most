@@ -1296,6 +1296,10 @@ export function addObservations(scene,data,appearance,redraw) {
   if(o?.id==='sad-06')dir.set(-.76,.72,.24);
   if(o?.rider)dir.set(.35,.235,.89);
   if(o?.model==='longVehicle')dir.set(-.93,.55,.44);
+  // Západní fronta zakrývá stání. Pohled z volného středu náměstí.
+  if(o?.zone==='brana'&&o.model==='longVehicle')dir.set(.94,.74,.36);
+  // U štíhlého sloupu se kamera při zúžení výřezu nesmí posunout dovnitř domu.
+  if(o?.id==='sad-13'&&aspect<1)return [c,c.clone().addScaledVector(dir.normalize(),size*1.34)];
   if(o?.id==='siroka-04'||o?.id==='siroka-08'){
    c.set(-20.6,1.6,-244);
    return [c,c.clone().addScaledVector(V(.21,.98,1).normalize(),33.6/Math.min(1,aspect))];

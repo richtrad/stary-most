@@ -1,4 +1,4 @@
-import {addObservations} from './nalezy/modely.js?v=20261223-16';
+import {addObservations} from './nalezy/modely.js?v=20261223-17';
 import {roofModels} from './strechy/modely.js?v=20261120-schema2';
 import {placeFront, schematicFronts} from './pruceli/model.js?v=20261120-schema2';
 import {buildFurniture} from './mobiliar/modely.js?v=20261222-11';
@@ -340,8 +340,35 @@ export function buildMap(canvas, city, houses, catalog, onHouse, onPhoto, onTree
     }
     return [target, target.clone().addScaledVector(direction,distance)];
   }
+  // Check only on selection. A nearby roof can hide the entire tree in a narrow yard.
+  function clearTreeView(aim,eye) {
+    const offset=eye.clone().sub(aim),radius=offset.length(),edges=[];
+    const reach=Math.hypot(offset.x,offset.z)+1;
+    for(const [,height,parts] of city.buildings)for(const [outer,holes] of parts) {
+      for(const ring of [outer,...holes])for(let i=0,j=ring.length-1;i<ring.length;j=i++) {
+        const x=ring[j][0]-aim.x,z=ring[j][1]-aim.z,u=ring[i][0]-aim.x,v=ring[i][1]-aim.z;
+        if(Math.min(x,u)>reach||Math.max(x,u)<-reach||Math.min(z,v)>reach||Math.max(z,v)<-reach)continue;
+        // Allow for sloped roofs above the GIS wall height.
+        edges.push([x,z,u-x,v-z,height+6-aim.y]);
+      }
+    }
+    function blocked(dir) {
+      return edges.some(([x,z,dx,dz,top])=>{
+        const det=dir.x*dz-dir.z*dx;
+        if(Math.abs(det)<1e-8)return false;
+        const t=(x*dz-z*dx)/det,along=(x*dir.z-z*dir.x)/det;
+        return along>=0&&along<=1&&t>0&&t<1&&t*dir.y<top;
+      });
+    }
+    if(!blocked(offset))return [aim,eye];
+    for(const degrees of [60,-60,120,-120,180]) {
+      const dir=offset.clone().applyAxisAngle(axisY,rad(degrees));
+      if(!blocked(dir))return [aim,aim.clone().add(dir)];
+    }
+    return [aim,aim.clone().addScaledVector(vec(.012,1,.022).normalize(),radius)];
+  }
   function destinations(mode) {
-    if(mode==='street'&&surveyFocus){const place=survey?.destination(surveyFocus,camera.aspect);if(place)return place}
+    if(mode==='street'&&surveyFocus){const place=survey?.destination(surveyFocus,camera.aspect);if(place)return cityData.survey.trees.some(t=>t.id===surveyFocus)?clearTreeView(...place):place}
     if(mode==='street' && selectedStreet==='112' && roofFocus==='267'){
       const corner=pilotDestination(true);if(corner)return corner;
     }
@@ -377,7 +404,8 @@ export function buildMap(canvas, city, houses, catalog, onHouse, onPhoto, onTree
       const {aim,width,depth}=vegetation.bounds(treeArea,treeFocus);
       const dist=Math.max(treeFocus?16:32,(width*.60+depth*.20)/camera.aspect,depth*.64+width*.10)/Math.tan(rad(20));
       const dir=vec(.33,.85,.72).normalize();
-      return [aim,aim.clone().addScaledVector(dir,dist)];
+      const eye=aim.clone().addScaledVector(dir,dist);
+      return treeFocus?clearTreeView(aim,eye):[aim,eye];
     }
     if(mode==='street' && (detailFocus||detailSector)){
       const [x,z,X,Z]=(detailFocus||detailSector).bounds;
