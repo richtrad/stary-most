@@ -7,6 +7,7 @@ const rad=Math.PI/180, V=(...p)=>new T.Vector3(...p);
 const iron=0x46534d,bronze=0x476259,stone=0xc6b69b,light=0xffefbc,glass=0x354851,oak=0x855937,green=0x6d9145;
 const kinds={hookPost:'svetla',longVehicle:'doprava',yardVehicle:'doprava',paleTree:'zelen',railCar:'doprava',fir:'zelen',sapling:'zelen',coachLamp:'svetla',postLamp:'svetla',brush:'zelen',periodSconce:'svetla',heritageTram:'doprava',bicycle:'doprava',pram:'doprava',flatbed:'doprava',saloon:'doprava',car:'doprava',bus:'doprava',scooter:'doprava',van:'doprava',tram:'doprava',double:'svetla',lamp:'svetla',lantern:'svetla',wall:'svetla',shrub:'zelen',hedge:'zelen',crown:'zelen',pollard:'zelen'};
 Object.assign(kinds,{wallFluor:'svetla',streetFluor:'svetla'});
+Object.assign(kinds,{globeWall:'svetla',gardenLantern:'svetla',tramShelter:'doprava',stopTrack:'doprava',yieldBack:'doprava'});
 function model(r) {
  const g=new T.Group(),m=r.model,len=r.length||2;
  const put=(geo,color,x=0,y=0,z=0,part='body')=>{
@@ -1104,6 +1105,114 @@ function model(r) {
   box(1.03,.158,.312,.964,8.16,0,0x545e5d).rotation.z=.22;
   box(.902,.092,.244,.981,8.036,0,0xffefd0).rotation.z=.22;
  }
+ if(m==='gardenLantern'){
+  pole(0,0,0,.14,.21,.205,0x535f55);
+  pole(0,0,.14,.72,.155,.091,0x68756b);
+  pole(0,0,.72,3.54,.064,.045,0x777e70);
+  pole(0,0,3.54,3.67,.08,.19,iron,6);
+  pole(0,0,3.67,4.07,.154,.194,0xffedc4,6);
+  pole(0,0,4.07,4.19,.224,.036,iron,6);
+  for(let j=0;j<6;j++){
+   const a=j*Math.PI/3;
+   rod([.154*Math.sin(a),3.67,.154*Math.cos(a)],[.194*Math.sin(a),4.07,.194*Math.cos(a)],.016);
+  }
+ }
+ if(m==='crossPost'){
+  pole(0,0,0,.75,.154,.145,0xe2dfcc);
+  pole(0,0,.75,7.44,.115,.065,0x595342);
+  box(.744,.09,.07,0,7.31,0,iron);
+  for(const x of [-.31,-.188,.188,.31]){
+   pole(x,0,7.28,7.46,.025,.02);
+   pole(x,0,7.4,7.47,.05,.04,0xd3cfc0);
+  }
+ }
+ if(r.id==='dobrovolcu-05'){
+  // Viditelný pás trávníku na straně kostela. Obruba se u konce vrací k rohu.
+  const half=len*.5,d=r.baseDepth;
+  const lawn=new T.Shape();
+  lawn.moveTo(-half+.08,.01);lawn.lineTo(half-.44,.01);
+  lawn.quadraticCurveTo(half,.01,half,.49);lawn.lineTo(half,d-.018);
+  lawn.lineTo(-half+.04,d-.018);lawn.closePath();
+  put(new T.ShapeGeometry(lawn,6).rotateX(-Math.PI/2),0x92ad69,0,.084,0,'grass');
+  box(len-.47,.132,.149,-.184,.058,-.004,0xbbaf96,'paving');
+  box(.115,.131,d-.411,half-.063,.058,-d/2-.188,0xb7ad97,'paving');
+  for(let i=0;i<5;i++){
+   const a=(i+.5)*Math.PI/10;
+   box(.148,.131,.138,half-.43+.368*Math.sin(a),.058,-.368+.368*Math.cos(a),0xbbaf96,'paving').rotation.y=a
+  }
+ }
+ if(m==='yardGrille'){
+  const depth=r.baseDepth-.16;
+  box(len-.27,.113,depth,0,.061,-.153-depth*.5,0x877557,'paving');
+  box(len-.33,.021,depth-.072,0,.125,-.153-depth*.5,0x909653,'grass');
+  for(const x of [-len/2+.065,len/2-.065])box(.13,.21,depth+.013,x,.106,-.146-depth*.5,0x998e7c,'paving');
+  const n=Math.max(2,Math.round(len/2.1));
+  box(len,.235,.252,0,.12,0,0x998e7c);
+  for(let i=0;i<=n;i++){
+   const x=(len-.148)*(i/n-.5);
+   box(.115,1.19,.109,x,.65,0);ball(x,1.283,0,.069,.069,.069,iron);
+  }
+  for(const h of [.31,.96,1.053])box(len-.09,.038,.049,0,h,0);
+  for(let i=0;i<6*n;i++){
+   const x=(len-.15)*((i+.5)/(6*n)-.5);
+   box(.031,.88,.031,x,.68,0);
+   if(i%2===0)rod([x-.135,.71,0],[x,.885,0],.014);
+   else rod([x,.88,0],[x+.135,.71,0],.014)
+  }
+ }
+ if(m==='oneBin'){
+  const c=0x8e9089;
+  pole(0,0,0,.86,.216,.255,c,12);
+  for(const h of [.035,.68,.827])pole(0,0,h,h+.038,.266,.266,0x777a71,12);
+  pole(0,0,.866,.951,.269,.109,0x9d9e93,12);
+  box(.13,.051,.041,0,.969,0);
+  for(const z of [-.265,.265])box(.134,.048,.048,0,.74,z,0x686b63)
+ }
+ if(m==='postBox'){
+  const h=r.high,c=0x4d544c;
+  box(.575,.585,.375,0,h,0,c);
+  box(.644,.06,.41,0,h+.297,0,0x373f38).rotation.x=.204;
+  box(.391,.042,.024,0,h+.138,.188,0x242822);
+  box(.554,.04,.39,0,h-.28,0,iron);
+  box(.107,.056,.02,0,h-.027,.19,0xa38c55);
+ }
+ if(m==='globeWall'){
+  box(.152,.24,.055,0,r.high,-.328);
+  rod([0,r.high,-.32],[0,r.high,.08],.04);
+  ball(0,r.high,.104,.232,.235,.232,0xf4ecd7,'body',2);
+ }
+ if(m==='yieldBack'){
+  pole(0,0,0,2.4,.046,.039,0x495750);
+  const pts=[-.383,2.56,.053,.383,2.56,.053,0,1.908,.053];
+  const geo=new T.BufferGeometry();
+  geo.setAttribute("position",new T.Float32BufferAttribute(pts,3));
+  geo.setIndex([0,2,1]);geo.computeVertexNormals();
+  put(geo.toNonIndexed(),0x989983);
+  for(let i=0;i<3;i++)rod(pts.slice(i*3,i*3+3),pts.slice(((i+1)%3)*3,((i+1)%3)*3+3),.02,0x596257);
+ }
+ if(m==='tramShelter'){
+  const c=0x536861;
+  box(len,.156,1.84,0,.078,0,0xb7af99,'paving');
+  for(const z of [-.868,.868])box(len,.137,.083,0,.103,z,0xd4cab7,'paving');
+  for(const x of [-4.94,0,4.94]){
+   pole(x,.29,.151,2.92,.066,.059,c);
+   rod([x,2.51,.29],[x,2.898,-.777],.045,c);
+   rod([x,2.69,.29],[x,2.944,.81],.041,c);
+   box(.088,.103,1.77,x,2.936,0,c).rotation.x=-.048;
+  }
+  for(const z of [-.826,0,.826])box(10.49,.092,.062,0,2.954+z*.048,z,c);
+  box(10.541,.075,1.797,0,3.012,0,0xa3a99d).rotation.x=-.048;
+  for(let j=0;j<61;j++)box(.055,.058,1.801,(j-30)*.1732,3.06,0,0xbcbeb0).rotation.x=-.048;
+  pole(5.77,.427,.155,.761,.13,.076,c);pole(5.77,.427,.76,3.06,.051,.044,c);
+  box(.34,.38,.058,5.77,2.706,.46,0xd2c7af);
+ }
+ if(m==='stopTrack'){
+  for(const z of [-.718,.718]){
+   box(len,.051,.116,0,.042,z,0x645f56,'paving');
+   box(len,.019,.066,0,.075,z+.022,0xbcb6a8,'paving')
+  }
+ }
+
  if(m==='stall'){
   const table=r.variant%3?oak:0xa07649;
   for(let a of [-1,1])for(let b of [-1,1])box(.095,.88,.095,a*1.13,.45,b*.405,table);
@@ -1203,6 +1312,15 @@ export function addObservations(scene,data,appearance,redraw) {
   if(r.model==='footbridge')center.set(r.at[0],g.position.y+.205,r.at[1]);
   if(r.model==='boarding')center.set(r.at[0],g.position.y+.134,r.at[1]);
   if(r.model==='wallFluor')center.copy(g.localToWorld(V(0,r.high-.17,.513)));
+  if(r.model==='globeWall')center.copy(g.localToWorld(V(0,r.high,.104)));
+  if(r.model==='postBox')center.copy(g.localToWorld(V(0,r.high,0)));
+  if(r.model==='yardGrille')center.copy(g.localToWorld(V(0,.962,0)));
+  if(r.model==='gardenLantern')center.copy(g.localToWorld(V(0,2.52,0)));
+  if(r.model==='crossPost')center.copy(g.localToWorld(V(0,3.8,0)));
+  if(r.model==='tramShelter')center.copy(g.localToWorld(V(0,1.53,.29)));
+  if(r.model==='stopTrack')center.copy(g.localToWorld(V(0,.074,.738)));
+  if(r.model==='yieldBack')center.copy(g.localToWorld(V(0,2.32,.053)));
+  if(r.id==='dobrovolcu-05')center.copy(g.localToWorld(V(0,.49,0)));
   if(r.model==='streetFluor')center.copy(g.localToWorld(V(0,4.145,0)));
   if(r.model==='adlerCanopy')center.copy(g.localToWorld(V(0,3.04,0)));
   if(r.model==='perimeterSeat')center.copy(g.localToWorld(V(0,.456,.043)));
@@ -1261,6 +1379,8 @@ export function addObservations(scene,data,appearance,redraw) {
    }
    storeMesh(g,r,r.kind==='voda'?'voda':r.canopyPoints?'porost':'zahrady','ortho');
    const box=new T.Box3().setFromObject(g);points.set(r.id,{box,center:r.canopyPoints||r.kind==='oval'||r.kind==='voda'||r.kind==='svetly_pas'?V(r.at[0],.097,r.at[1]):box.getCenter(V())});
+   // U členitých dvorů leží střed obálky někdy na vedlejším pozemku.
+   if(r.kind==='dvur')points.get(r.id).center.set(r.at[0],.097,r.at[1]);
  }
  for(const b of geometry.values()){
    const geo=new T.BufferGeometry();
@@ -1309,9 +1429,13 @@ export function addObservations(scene,data,appearance,redraw) {
   outline.rotation.y=0;
   if(outline.visible){
    const rec=items.get(selected);
-   if(['perimeterSeat','metalBins','adlerCanopy','wallFluor','streetFluor','glassKiosk'].includes(rec?.model)){
+   if(['perimeterSeat','metalBins','adlerCanopy','wallFluor','streetFluor','glassKiosk','yardGrille','tramShelter','stopTrack','globeWall','postBox','yieldBack'].includes(rec?.model)||rec?.id==='dobrovolcu-05'){
     const c=p.box.getCenter(V());
     c.x=rec.at[0];c.z=rec.at[1];
+    if(rec.baseDepth){
+     const off=rec.baseDepth-rec.wide*.5;
+     c.x+=Math.sin(rec.angle*rad)*off;c.z-=Math.cos(rec.angle*rad)*off;
+    }
     outline.box.setFromCenterAndSize(c,V(rec.length,p.box.max.y-p.box.min.y,rec.wide)).expandByScalar(.085);
     outline.rotation.y=-rad*rec.angle;
    }
@@ -1442,6 +1566,22 @@ export function addObservations(scene,data,appearance,redraw) {
   if(o?.model==='stairPath')dir.set(.74,1.22,.39);
   if(o?.model==='fanPaving')dir.set(-.69,1,.74);
   if(o?.id==='okruzni-03')dir.set(-.24,1,.78);
+  if(['dobrovolcu','rosy','sadyzapad','jablonskeho','ustit'].includes(o?.zone)||o?.id==='mir-49'){
+   const a=o.angle*rad;
+   dir.set(-Math.sin(a)+.21*Math.cos(a),.38,Math.cos(a)+.21*Math.sin(a));
+   if(o.model==='wallFluor')dir.set(-Math.sin(a)+.65*Math.cos(a),.35,Math.cos(a)+.65*Math.sin(a));
+   if(o.id==='rosy-01')dir.set(.9,.35,-.68);
+   if(o.id==='dobrovolcu-04')dir.set(-.89,.32,-.64);
+   if(o.model==='tramShelter')dir.set(.94,.46,-.475);
+   if(o.model==='stopTrack')dir.set(.67,1,-.283);
+   if(o.model==='yardGrille')dir.set(-.47,.66,-.83);
+   if(o.model==='double'||o.model==='gardenLantern'||o.model==='hedge')dir.set(.254,.56,.77);
+   if(o.id==='sadyzapad-06'||o.id==='sadyzapad-07'||o.id==='sadyzapad-08')dir.set(.97,.65,-.17);
+   if(o.id==='jablonskeho-01')dir.set(-.72,.41,.69);
+   if(o.id==='dobrovolcu-05')dir.set(-.24,.93,-.9);
+  }
+  if(['mir-46','mir-47','mir-48'].includes(o?.id))dir.set(-.54,.59,-.76);
+  if(['rosy','dobrovolcu','ustit','sadyzapad','jablonskeho'].includes(o?.zone)||o?.id==='mir-49')return [c,c.clone().addScaledVector(dir.normalize(),Math.min(1.59,1.29/Math.min(1,aspect))*size)];
   const distance=size*(o?.model==='insetRail'?1.68:1.34)/Math.min(1,aspect);
   return [c,c.clone().addScaledVector(dir.normalize(),distance)]
  }
