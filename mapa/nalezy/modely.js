@@ -364,6 +364,19 @@ function model(r) {
   }
   box(body+.18,.15,.86,0,3.497,0,0xd3cfc0);
  }
+ // F17. Slats on the short setback between the two parcel fronts.
+ if(m==='slatGate'){
+  const half=len/2,h=r.high,timber=0x5c4d40,slat=0x73604b;
+  for(const side of [-1,1]){
+   const x=side*(half-.048);
+   box(.096,h,.118,x,h/2,0,timber);
+   box(.105,.026,.13,x,h+.013,0,0x514842);
+   for(const y of [.23,h-.18])box(.142,.044,.024,x*.89,y,-.054,iron);
+  }
+  for(const y of [.23,h-.18])box(len-.18,.084,.049,0,y,.031,timber);
+  for(let i=-9;i<=9;i++)box(.058,h-.14,.047,i*(len-.26)/18,h*.5,-.02,i%3?slat:timber);
+  box(len-.17,.057,.063,0,h-.057,0,timber);
+ }
  if(m==='schoolFence'){
   const half=len/2,pairs=10,gate=1.56,span=(half-gate)/pairs,ivory=0xe6dfcb,metal=0x30423c;
   for(const s of [-1,1]){
@@ -1244,6 +1257,13 @@ export function addObservations(scene,data,appearance,redraw) {
   if(o?.kind==='svetly_pas'||o?.kind==='voda')p.box.getCenter(c);
   if(id==='skolni'||o?.spread)dir.set(-.06,.39,1);
   if(id==='kabatnicka')dir.set(-.62,.45,-1);
+  if(o?.model==='slatGate')dir.set(-.58,.44,-1);
+  if(o?.zone==='vozy'){
+   // At the south end, the station itself hides the view from the square.
+   const laneB=(o.track||o.id)==='kolej-B'||o.at[1]>-1230;
+   if(o.model==='railCar')dir.set(laneB?-.98:.56,.66,laneB?-.23:.89);
+   else dir.set(laneB?-.82:.82,1.35,laneB?-.55:.55);
+  }
   if(o?.model==='postLamp')dir.set(-1,.52,.16);
   if(o?.model==='isolators')dir.set(.46,.22,1);
   if(o?.model==='coachLamp')dir.set(-.17,.23,-1);
