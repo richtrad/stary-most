@@ -6,6 +6,7 @@ import {hasCrowns} from '../vzhled.js';
 const rad=Math.PI/180, V=(...p)=>new T.Vector3(...p);
 const iron=0x46534d,bronze=0x476259,stone=0xc6b69b,light=0xffefbc,glass=0x354851,oak=0x855937,green=0x6d9145;
 const kinds={hookPost:'svetla',longVehicle:'doprava',yardVehicle:'doprava',paleTree:'zelen',railCar:'doprava',fir:'zelen',sapling:'zelen',coachLamp:'svetla',postLamp:'svetla',brush:'zelen',periodSconce:'svetla',heritageTram:'doprava',bicycle:'doprava',pram:'doprava',flatbed:'doprava',saloon:'doprava',car:'doprava',bus:'doprava',scooter:'doprava',van:'doprava',tram:'doprava',double:'svetla',lamp:'svetla',lantern:'svetla',wall:'svetla',shrub:'zelen',hedge:'zelen',crown:'zelen',pollard:'zelen'};
+Object.assign(kinds,{wallFluor:'svetla',streetFluor:'svetla'});
 function model(r) {
  const g=new T.Group(),m=r.model,len=r.length||2;
  const put=(geo,color,x=0,y=0,z=0,part='body')=>{
@@ -1019,6 +1020,90 @@ function model(r) {
   star.closePath();put(new T.ShapeGeometry(star),0xad4f34,0,.25,0).rotation.x=-Math.PI/2;
  }
  if(m==='board'){box(1.32,2.06,.12,0,2.02,0,iron);for(const d of [-1,1]){box(1.14,1.87,.01,0,2.02,d*.068,0xe9ddc3);pole(d*.53,0,0,1.1,.043,.043)}}
+ // I. náměstí. Míry i materiály jsou orientační, snímky zachycují různá období.
+ if(m==='perimeterSeat'){
+  for(const x of [-2.78,0,2.78]){
+   for(const u of [-.97,.97]){
+    const p=x+u;
+    for(const z of [-.205,.211])rod([p,.015,z],[p,.438,.69*z],.034);
+    box(.093,.066,.555,p,.403,0);
+    rod([p,.327,-.166],[p,.94,-.291],.034);
+   }
+   for(let j=0;j<4;j++)box(2.68,.048,.103,x,.456,-.143+j*.125,j%2?0xa57d50:0xb38a5b);
+   for(let j=0;j<3;j++)box(2.68,.092,.04,x,.637+j*.121,-.19-j*.024,j%2?0x997045:0xb38a5b).rotation.x=-.19;
+  }
+ }
+ if(m==='oldBasin'){
+  for(const [a,b,r1,r2,c] of [[0,.105,3.47,3.47,0x948875],[.105,.22,3.21,3.19,stone],[.22,.33,2.96,2.96,0xab9d88],[.33,.75,2.83,2.9,stone],[.75,.89,3.01,3.01,0xd3c6b0],[.89,.902,2.73,2.73,0x709a9c]])
+   pole(0,0,a,b,r1,r2,c,24);
+  for(const [a,b,d,e] of [[.9,1.04,1.15,1.1],[1.04,1.22,.94,.87],[1.22,1.92,.74,.57],[1.92,2.12,.8,.82],[2.12,2.28,.6,.54],[2.28,3.09,.46,.24]])
+   pole(0,0,a,b,d,e,0xb6a68c,8);
+  ball(0,3.1,0,.33,.32,.28,stone);ball(.02,3.5,0,.165,.197,.15,0xcbbb9e,'body',1);
+  for(let j=0;j<4;j++){const a=j*Math.PI/2;ball(.685*Math.sin(a),1.81,.685*Math.cos(a),.16,.172,.16,0x908679)}
+ }
+ if(m==='adlerCanopy'){
+  const c=0xe6d4ad,w=len-.1;
+  box(w,.115,.096,0,3.37,-1.47,bronze);
+  for(let j=0;j<11;j++){
+   const x=(j-5)*w/11,h=j%2?0xd4bf96:c;
+   box(w/11,.056,3.016,x,3.038,0,h).rotation.x=.212;
+   box(w/11,.255,.047,x,2.591,1.455,h);
+   box(w/11,.05,.053,x,2.475,1.455,0xa67653);
+  }
+  for(const x of [-3.72,-1.86,0,1.86,3.72]){
+   rod([x,3.306,-1.47],[x,2.658,1.442],.029);
+   rod([x,2.287,-1.48],[x,2.727,.995],.025);
+  }
+  // Konzola vývěsního štítu, nápis není přepisován.
+  rod([-3.314,5.08,-1.47],[-3.314,5.08,.38],.032);
+  arc([-3.314,5.592,-1.46],[-3.314,5.26,-1.4],[-3.314,5.077,-.16],.029);
+  for(const z of [-.888,.1])rod([-3.314,5.073,z],[-3.314,4.823,z],.017);
+  box(.08,.99,1.46,-3.314,4.35,-.405,bronze);
+  box(.097,.82,1.29,-3.314,4.35,-.405,0xb79761);
+ }
+ if(m==='glassKiosk'){
+  box(1.09,.115,1.055,0,.0575,0,0x7d817b);
+  box(.991,1.05,.925,0,.616,0,0x768178);
+  box(.961,1.05,.905,0,1.64,0,0x455b60);
+  for(const x of [-.483,.483])for(const z of [-.448,.448])box(.065,2.16,.069,x,1.17,z,iron);
+  for(const x of [-.483,.483])box(.036,1.025,.04,x,1.64,0,0xaca88e);
+  for(const z of [-.448,.448])box(.033,1.025,.036,0,1.64,z,0xaca88e);
+  for(const y of [.196,1.14,2.137])box(1.056,.085,.982,0,y,0,0xa2a28f);
+  box(1.144,.148,1.077,0,2.241,0,0x586864);box(1.065,.077,1.004,0,2.352,0,0x999780);
+  box(.041,.183,.076,.359,1.031,.476,0x524a37);
+ }
+ if(m==='metalBins'){
+  for(let j=-3;j<=3;j++){
+   const x=.509*j,c=[0x8e958d,0x7e867f,0x9ea398][(j+4)%3],h=.711+.017*(j%3);
+   pole(x,0,0,.066,.206,.204,iron,12);pole(x,0,.065,h,.196,.222,c,12);
+   for(const v of [.19,.53,h])pole(x,0,v,v+.026,.23,.227,0x626e67,12);
+   pole(x,0,h+.025,h+.102,.237,.147,0xabada2,12);
+   arc([x-.104,h+.096,0],[x,h+.222,0],[x+.104,h+.096,0],.016);
+   for(const a of [-1,1])box(.041,.039,.127,x+.228*a,h-.106,0,iron);
+  }
+ }
+ // Hašlerova. Dvě nástěnná svítidla a samostatný stožár na nároží.
+ if(m==='wallFluor'){
+  const h=r.high;
+  for(const y of [h-.984,h-.398]){box(.174,.197,.088,0,y,-1.183);rod([0,y,-1.184],[0,y,-1.028],.04)}
+  rod([0,h-1.153,-1.028],[0,h-.291,-1.028],.043);
+  arc([0,h-.291,-1.028],[0,h,-1.028],[0,h,-.69],.043);
+  rod([0,h,-.69],[0,h,.354],.04);
+  for(const z of [-.055,.33])rod([0,h,z],[0,h-.116,z],.033);
+  box(.311,.122,1.35,0,h-.135,.512,0x576360);
+  box(.247,.075,1.246,0,h-.229,.512,0xfff0cc);
+  for(const z of [-.112,1.142])box(.285,.094,.049,0,h-.222,z,0x84887c);
+ }
+ if(m==='streetFluor'){
+  pole(0,0,0,.12,.258,.242,0x838071);
+  pole(0,0,.12,2.09,.206,.171,0x979788,10);
+  pole(0,0,2.09,2.34,.172,.112,0xa09d8f,10);
+  pole(0,0,2.34,7.98,.108,.056,0x62716c);
+  for(const h of [2.28,7.71])pole(0,0,h,h+.1,h<4?.154:.085,h<4?.151:.085,iron);
+  rod([0,7.872,0],[.79,8.132,0],.055);
+  box(1.03,.158,.312,.964,8.16,0,0x545e5d).rotation.z=.22;
+  box(.902,.092,.244,.981,8.036,0,0xffefd0).rotation.z=.22;
+ }
  if(m==='stall'){
   const table=r.variant%3?oak:0xa07649;
   for(let a of [-1,1])for(let b of [-1,1])box(.095,.88,.095,a*1.13,.45,b*.405,table);
@@ -1117,6 +1202,10 @@ export function addObservations(scene,data,appearance,redraw) {
   const center=box.getCenter(V());
   if(r.model==='footbridge')center.set(r.at[0],g.position.y+.205,r.at[1]);
   if(r.model==='boarding')center.set(r.at[0],g.position.y+.134,r.at[1]);
+  if(r.model==='wallFluor')center.copy(g.localToWorld(V(0,r.high-.17,.513)));
+  if(r.model==='streetFluor')center.copy(g.localToWorld(V(0,4.145,0)));
+  if(r.model==='adlerCanopy')center.copy(g.localToWorld(V(0,3.04,0)));
+  if(r.model==='perimeterSeat')center.copy(g.localToWorld(V(0,.456,.043)));
   if(r.id==='divadlo-08')center.set(r.rails[0][1][0]-2,g.position.y+.021,r.rails[0][1][1]-.49);
   if(r.id==='sad-05')center.set(r.at[0],g.position.y+.063,r.at[1]);
   if(r.model==='terrace')center.set(r.at[0],g.position.y+1.91,r.at[1]);
@@ -1216,6 +1305,17 @@ export function addObservations(scene,data,appearance,redraw) {
   const p=points.get(selected);
   outline.visible=!!p&&!['voda','oval','travnik','porost','svetly_pas'].includes(items.get(selected)?.kind)&&selected!=='brana-14'&&!['stairPath','insetRail','squarePaving','sidewalk','tramTrack','contactWire','yardTracks','platform','wireSet','cobbles','fanPaving','trench','rubble','walk','parterre','footbridge','quay','schoolFence','terrace','brewGate','brewWall'].includes(items.get(selected)?.model)&&batches.some(b=>b.m.visible&&b.ends.some(e=>e.record.id===selected));
   if(outline.visible)outline.box.copy(p.box).expandByScalar(.24);
+  // U natočených řad kopíruje rámeček jejich směr a nepřekrývá vedlejší vstup.
+  outline.rotation.y=0;
+  if(outline.visible){
+   const rec=items.get(selected);
+   if(['perimeterSeat','metalBins','adlerCanopy','wallFluor','streetFluor','glassKiosk'].includes(rec?.model)){
+    const c=p.box.getCenter(V());
+    c.x=rec.at[0];c.z=rec.at[1];
+    outline.box.setFromCenterAndSize(c,V(rec.length,p.box.max.y-p.box.min.y,rec.wide)).expandByScalar(.085);
+    outline.rotation.y=-rad*rec.angle;
+   }
+  }
   appearance.changed();redraw()
  }
  function destination(id,aspect){
@@ -1295,6 +1395,14 @@ export function addObservations(scene,data,appearance,redraw) {
   if(o?.zone==='sad'&&o?.model==='paleTree')dir.set(.09,1,.28);
   if(o?.id==='sad-06')dir.set(-.76,.72,.24);
   if(o?.rider)dir.set(.35,.235,.89);
+  if(o?.model==='perimeterSeat'){
+   const a=o.angle*rad;dir.set(-Math.sin(a)+.21*Math.cos(a),.53,Math.cos(a)+.21*Math.sin(a));
+  }
+  if(o?.model==='oldBasin')dir.set(.58,.66,1);
+  if(o?.model==='wallFluor')dir.set(.97,.23,.69);
+  if(o?.model==='streetFluor')dir.set(.57,.48,.94);
+  if(o?.model==='adlerCanopy')dir.set(1,.29,1.08);
+  if(o?.model==='glassKiosk'||o?.model==='metalBins')dir.set(1,.38,.53);
   if(o?.model==='longVehicle')dir.set(-.93,.55,.44);
   // Západní fronta zakrývá stání. Pohled z volného středu náměstí.
   if(o?.zone==='brana'&&o.model==='longVehicle')dir.set(.94,.74,.36);

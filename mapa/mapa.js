@@ -1,4 +1,4 @@
-import {connect,findings} from './nalezy/panel.js?v=20261223-17';
+import {connect,findings} from './nalezy/panel.js?v=20261223-18';
 let surveyUI;
 import {loadRoofData} from './strechy/modely.js?v=20261120-schema2';
 import {roofInterface} from './strechy/ovladani.js?v=20261121-fronty';
@@ -381,7 +381,7 @@ async function boot(){
     Object.assign(state,parse());update(false,oldNalez===state.surveyId && oldRoof===state.roofFocus && oldFurniture===state.furnitureFocus && oldDetail===state.detailFocus && oldSector===state.detailSector && oldVehicle===state.vehicleFocus && oldStreet===state.street && oldArea===state.area && oldTree===state.tree && oldZone===state.zone && oldLand===state.landId);renderDoc();
   });
   update(true);renderDoc();
-  const [scene,resp,heights]=await Promise.all([import('./scena.js?v=20261223-17&koruny=1'),fetch('strechy/city.json'),fetch('front-lod/vysky.json').then(r=>r.ok?r.json():{}).catch(()=>({}))]);
+  const [scene,resp,heights]=await Promise.all([import('./scena.js?v=20261223-18&koruny=1'),fetch('strechy/city.json'),fetch('front-lod/vysky.json').then(r=>r.ok?r.json():{}).catch(()=>({}))]);
   if(!resp.ok)throw Error('Chybí městský půdorys.');
   const cityDataGIS=await resp.json(),changes=new Map();
   for(const building of cityDataGIS.buildings){
