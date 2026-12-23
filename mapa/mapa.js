@@ -1,4 +1,4 @@
-import {connect,findings} from './nalezy/panel.js?v=20261223-14';
+import {connect,findings} from './nalezy/panel.js?v=20261223-15';
 let surveyUI;
 import {loadRoofData} from './strechy/modely.js?v=20261120-schema2';
 import {roofInterface} from './strechy/ovladani.js?v=20261121-fronty';
