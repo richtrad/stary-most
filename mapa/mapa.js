@@ -1,8 +1,18 @@
 import {connect,findings} from './nalezy/panel.js?v=20261223-19';
+import {stationContext,stationControls,stationApron,onPlatform} from './stanoviste.js?v=20261228-1';
 let surveyUI;
+const stationObjects = new Map();
+function syncStation(s) {
+  const item = stationObjects.get(s.surveyId);
+  stationContext(s,item,furnitureUI?.get(s.furnitureFocus));
+  if ((s.station64 || s.stationTram) && onPlatform(furnitureUI?.get(s.furnitureFocus))) {
+    s.furnitureFocus = s.furnitureDoc = null;
+  }
+  return s;
+}
 import {loadRoofData} from './strechy/modely.js?v=20261120-schema2';
 import {roofInterface} from './strechy/ovladani.js?v=20261121-fronty';
-import {furnitureInterface} from './mobiliar/ovladani.js?v=20261120-stanoviste1';
+import {furnitureInterface} from './mobiliar/ovladani.js?v=20261228-stani1';
 import {cityInterface,cityGroups} from './mesto/ovladani.js?v=20261111-mosty2';
 import {normalizeCity} from './public-client.js';
 import {publicInterface} from './prostor/ovladani.js?v=20261120-vzhled';
@@ -49,11 +59,14 @@ function parse() {
   const street=detailFocus?String(detail.streetId):sectorStreet&&!p.has('street')?String(sectorStreet):vehicleFocus?String(focus.streetId):cityUI?.streets.has(p.get('street'))?p.get('street'):'24';
   const cityItem=cityUI?.has(p.get('element'))?p.get('element'):null;
   const enabled=p.has('mesto')?p.get('mesto').split(','):cityGroups;
-  return {...surveyUI?.parse(p,view),appearance,houseLevel,roofFocus:roofUI?.has(p.get('roof'))?p.get('roof'):null,roofContext:p.get('roofcontext')!=='0',...furnitureUI?.parse(p,view),detailFocus,detailSector,vehicleFocus,street,cityItem,cityPlan:p.get('plan50')!=='0',cityGroups:cityGroups.filter(g=>enabled.includes(g)),landGroups,landId,zone,landDoc:!!landId&&!type&&p.get('pramen')==='1',cp,layer,view,surface,type,page,vegetation,autumn,quality,area,tree,treeDoc:!!tree && !type && p.get('pramen')==='1'};
+  return syncStation({station64:p.get('stanoviste')==='1964'||(!p.has('stanoviste')&&p.get('nalezy')==='ortho'),...surveyUI?.parse(p,view),appearance,houseLevel,roofFocus:roofUI?.has(p.get('roof'))?p.get('roof'):null,roofContext:p.get('roofcontext')!=='0',...furnitureUI?.parse(p,view),detailFocus,detailSector,vehicleFocus,street,cityItem,cityPlan:p.get('plan50')!=='0',cityGroups:cityGroups.filter(g=>enabled.includes(g)),landGroups,landId,zone,landDoc:!!landId&&!type&&p.get('pramen')==='1',cp,layer,view,surface,type,page,vegetation,autumn,quality,area,tree,treeDoc:!!tree && !type && p.get('pramen')==='1'});
 }
 function writeLink() {
   const url=new URL(location.href),capture=url.searchParams.get('capture')==='1';
   url.search='';
+  syncStation(state);
+  if(state.station64)url.searchParams.set('stanoviste','1964');
+  else if(state.surveyMask==='ortho')url.searchParams.set('stanoviste','1957');
   if(state.surveyId)url.searchParams.set('nalez',state.surveyId);
   if(state.surveyMask&&state.surveyMask!=='all')url.searchParams.set('nalezy',state.surveyMask);
   if(capture)url.searchParams.set('capture','1');
@@ -171,6 +184,7 @@ function update(instant=false,preserve=false) {
   cityUI?.update(state);
   landUI?.update(state);
   treeUI?.update(state);
+  stationControls(state,!!furnitureUI && stationObjects.has('brana-24'));
   furnitureUI?.update(state);
   roofUI?.update(state);
   const inStreet=view==='street'&&!state.detailFocus&&!state.detailSector&&!state.vehicleFocus&&!state.furnitureFocus;
@@ -181,10 +195,11 @@ function update(instant=false,preserve=false) {
   if(corner){q('#place').textContent='Šmeralovo náměstí';q('#scale').textContent='Ústí Kulové · nárožní dům čp. 267'}
   if(fullStreet){q('#place').textContent='Kulová';q('#scale').textContent='Severní fronta a ústí do Šmeralova náměstí'}
   surveyUI?.refresh(state);
-  if(map){map.setFindings(state.surveyId,state.surveyMask,state.cityGroups);map.setRoofs(state.roofFocus,state.roofContext);map.setFurniture({epoch:state.furnitureEpoch,enabled:state.furnitureEnabled,kinds:state.furnitureKinds,author:state.furnitureAuthor},state.furnitureFocus);map.setCity(state.street,state.cityGroups,state.cityPlan,state.view,state.vehicleFocus,state.detailFocus,state.detailSector);map.setSpace(state.landGroups,state.zone,state.landId);map.setSurface(state.surface);map.setTrees(state.vegetation,state.quality,state.area,state.tree,state.autumn);map.setHouse(cp,layer,view,instant,preserve,state.houseLevel)}
+  if(map){map.setFindings(state.surveyId,state.surveyMask,state.cityGroups,state.station64);map.setRoofs(state.roofFocus,state.roofContext);map.setFurniture({station64:state.station64,epoch:state.furnitureEpoch,enabled:state.furnitureEnabled,kinds:state.furnitureKinds,author:state.furnitureAuthor},state.furnitureFocus);map.setCity(state.street,state.cityGroups,state.cityPlan,state.view,state.vehicleFocus,state.detailFocus,state.detailSector);map.setSpace(state.landGroups,state.zone,state.landId);map.setSurface(state.surface);map.setTrees(state.vegetation,state.quality,state.area,state.tree,state.autumn);map.setHouse(cp,layer,view,instant,preserve,state.houseLevel)}
 }
 function choose(change) {
   if((change.view||change.street)&&!('surveyId' in change))change.surveyId=null;
+  if(change.surveyMask==='ortho'&&!change.view&&!onPlatform(furnitureUI?.get(state.furnitureFocus)))change.station64=true;
   const onlyLayer=Object.keys(change).length===1&&'layer' in change;
   if((change.view||change.street)&&!('roofFocus' in change))change.roofFocus=null;
   if((change.view||change.street)&&!('furnitureFocus' in change))change.furnitureFocus=null;
@@ -249,7 +264,7 @@ function selectFurniture(id,open=true){
   state.surveyId=null;
   const r=furnitureUI?.get(id);
   if(!r){state.furnitureFocus=null;state.furnitureDoc=null;writeLink();update();renderDoc();return}
-  Object.assign(state,{furnitureFocus:id,furnitureDoc:open?id:null,furnitureEnabled:true,furnitureEpoch:r.epoch,view:'street',street:'24',detailFocus:null,detailSector:null,vehicleFocus:null,cityItem:null,type:null,treeDoc:false,landDoc:false});
+  Object.assign(state,{roofFocus:null,furnitureFocus:id,furnitureDoc:open?id:null,furnitureEnabled:true,furnitureEpoch:r.epoch,view:'street',street:'24',detailFocus:null,detailSector:null,vehicleFocus:null,cityItem:null,type:null,treeDoc:false,landDoc:false});
   if(!state.furnitureKinds.includes(r.category))state.furnitureKinds.push(r.category);
   if(state.furnitureAuthor!=='all'&&state.furnitureAuthor!==r.author.key)state.furnitureAuthor='all';
   writeLink();update(false,open);renderDoc();
@@ -280,12 +295,12 @@ async function boot(){
   }catch(e){q('#roof-controls').hidden=true;console.warn('Střechy nejsou dostupné.',e)}
 
   try{
-    const res=await fetch('mobiliar/mobiliar.json?v=20261120-stanoviste1',{cache:'no-cache'});
+    const res=await fetch('mobiliar/mobiliar.json?v=20261228-stani1',{cache:'no-cache'});
     if(!res.ok)throw Error('Katalog mobiliáře není dostupný.');
     furnitureCatalog=await res.json();
     furnitureUI=furnitureInterface(furnitureCatalog,{
       select:selectFurniture,
-      epoch:epoch=>choose({furnitureEpoch:epoch,furnitureEnabled:true,furnitureFocus:null,furnitureAuthor:'all',furnitureKinds:furnitureUI.kinds.slice(),view:'street',street:'24'}),
+      epoch:epoch=>choose({...(epoch==='1957-58'?{station64:false}:{}),furnitureEpoch:epoch,furnitureEnabled:true,furnitureFocus:null,furnitureAuthor:'all',furnitureKinds:furnitureUI.kinds.slice(),view:'street',street:'24'}),
       filter:kinds=>filterFurniture({furnitureKinds:kinds}),
       enable:enabled=>filterFurniture({furnitureEnabled:enabled}),
       author:author=>filterFurniture({furnitureAuthor:author}),
@@ -308,7 +323,18 @@ async function boot(){
       if(!r.ok)throw Error('Katalog drobných prvků není dostupný.');
       cityData.detailCatalog=await r.json();cityData.details=cityData.detailCatalog.features;
     }catch(e){console.warn('Drobné prvky se nenačetly.',e)}
-    try{await connect(cityData);surveyUI=findings(cityData,choose,()=>state)}
+    try{
+      await connect(cityData);
+      // Explicitly illustrative liveries for the eastern pair only. Preserve source records in GIS.
+      for(const r of cityData.survey.objects){
+        if(!['brana-01','brana-02'].includes(r.id))continue;
+        const line=r.id==='brana-01';
+        r.color=line?'#538faf':'#ac433a';
+        r.reason+=' Model ukazuje jednu z možných kombinací, '+(line?'modrou a krémovou jako u linkových vozů ČSAD.':'červenou a krémovou jako u městských vozů.')+' Nátěr, provozovatel a linka tohoto vozu nejsou doloženy.';
+      }
+      surveyUI=findings(cityData,choose,()=>state);
+      for(const r of cityData.survey.objects)if(r.zone==='brana')stationObjects.set(r.id,r);
+    }
     catch(e){console.warn('Průzkum z fotografií není dostupný.',e)}
     cityUI=cityInterface(cityData,{
       street:id=>choose({street:id,view:'street'}),
@@ -348,6 +374,7 @@ async function boot(){
   try {
     const resp=await fetch('prostor/prostor.geojson',{cache:'no-cache'});if(!resp.ok)throw Error('Chybí inventura ploch.');
     landCatalog=await resp.json();
+    stationApron(landCatalog);
     landUI=publicInterface(landCatalog,{
       select:selectLand,zone:zone=>choose({view:'prostor',zone,landId:null}),
       close:()=>{state.landDoc=false;writeLink();renderDoc()},
@@ -364,6 +391,11 @@ async function boot(){
     state.appearance=button.dataset.appearance;
     updateAppearance();writeLink();
   });
+  if(q('#station')){
+    q('#station-57').onclick=()=>selectFurniture('autobus-257',false);
+    q('#station-64').onclick=()=>surveyUI.go('brana-24');
+    q('#station-east').onclick=()=>surveyUI.go('brana-01');
+  }
   q('[data-shot="street"]').onclick=()=>choose({view:'street',street:'24',cp:'262'});
   q('[data-shot="corner"]').onclick=()=>choose({view:'street',street:'112',cp:'267',roofFocus:'267'});
   all('[data-cp]').forEach(b=>b.onclick=()=>choose({cp:b.dataset.cp,view:'facade'}));
@@ -381,7 +413,7 @@ async function boot(){
     Object.assign(state,parse());update(false,oldNalez===state.surveyId && oldRoof===state.roofFocus && oldFurniture===state.furnitureFocus && oldDetail===state.detailFocus && oldSector===state.detailSector && oldVehicle===state.vehicleFocus && oldStreet===state.street && oldArea===state.area && oldTree===state.tree && oldZone===state.zone && oldLand===state.landId);renderDoc();
   });
   update(true);renderDoc();
-  const [scene,resp,heights]=await Promise.all([import('./scena.js?v=20261223-19&koruny=1'),fetch('strechy/city.json'),fetch('front-lod/vysky.json').then(r=>r.ok?r.json():{}).catch(()=>({}))]);
+  const [scene,resp,heights]=await Promise.all([import('./scena.js?v=20261228-stani1&koruny=1'),fetch('strechy/city.json'),fetch('front-lod/vysky.json').then(r=>r.ok?r.json():{}).catch(()=>({}))]);
   if(!resp.ok)throw Error('Chybí městský půdorys.');
   const cityDataGIS=await resp.json(),changes=new Map();
   for(const building of cityDataGIS.buildings){

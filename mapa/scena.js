@@ -1,7 +1,7 @@
-import {addObservations} from './nalezy/modely.js?v=20261223-19';
+import {addObservations} from './nalezy/modely.js?v=20261228-stani1';
 import {roofModels} from './strechy/modely.js?v=20261120-schema2';
 import {placeFront, schematicFronts} from './pruceli/model.js?v=20261120-schema2';
-import {buildFurniture} from './mobiliar/modely.js?v=20261222-11';
+import {buildFurniture} from './mobiliar/modely.js?v=20261228-stani1';
 import {cityEnvironment} from './mesto/scena.js?v=20261222-11';
 import * as T from 'three';
 import {OrbitControls} from './vendor/OrbitControls.js';
@@ -53,8 +53,8 @@ export function buildMap(canvas, city, houses, catalog, onHouse, onPhoto, onTree
   const environment=cityData?cityEnvironment(scene,cityData,()=>{needsRender=true},appearance):null;
   const survey=addObservations(scene,cityData?.survey,appearance,()=>{needsRender=true});
   let surveyFocus=null;
-  function setFindings(id,filter,groups){
-    surveyFocus=id;survey?.configure(groups,id,filter||'all');
+  function setFindings(id,filter,groups,station64){
+    surveyFocus=id;survey?.configure(groups,id,filter||'all',station64);
   }
   let selectedStreet='24',vehicleFocus=null,detailFocus=null,detailSector=null;
   function setCity(id,groups,plan,mode,focus,detail,sector){

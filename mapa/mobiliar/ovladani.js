@@ -1,3 +1,4 @@
+import {onPlatform} from '../stanoviste.js?v=20261228-1';
 const q=s=>document.querySelector(s);
 export function furnitureInterface(catalog,actions){
   const records=new Map(catalog.objects.map(r=>[r.id,r])),sources=catalog.sources,epochs=catalog.epochs.map(e=>e.id),kinds=catalog.categories.map(c=>c.id);
@@ -37,9 +38,12 @@ export function furnitureInterface(catalog,actions){
     q('#furniture-select').replaceChildren(new Option('Přiblížit prvek…',''),...rows.map(r=>new Option(r.title+' · '+(r.author.key==='gpt'?'GPT':'Claude'),r.id)));
     q('#furniture-select').value=state.furnitureFocus||'';
     q('#furniture-open').disabled=!state.furnitureFocus;
-    q('#furniture-count').textContent=(state.furnitureEnabled?rows.length:0)+' / '+catalog.objects.length;
+    const hiddenStation=state.station64||state.stationTram;
+    const displayed=hiddenStation?rows.filter(r=>!onPlatform(r)):rows;
+    q('#furniture-count').textContent=(state.furnitureEnabled?displayed.length:0)+' / '+catalog.objects.length;
     const r=records.get(state.furnitureFocus);
     q('#furniture-selected').textContent=r?r.author.name+' · '+r.author.model+'. Poloha přibližně ±'+r.positionUncertaintyM+' m.':'Vyberte prvek nebo na něj klikněte ve scéně.';
+    if(r?.id==='autobus-257')q('#furniture-selected').textContent+=' '+r.hypothesis;
     if(r&&state.view==='street'){
       q('#place').textContent=r.title;
       q('#scale').textContent=catalog.epochs.find(e=>e.id===r.epoch).label+' · '+r.author.name;
@@ -70,6 +74,7 @@ export function furnitureInterface(catalog,actions){
     q('#furniture-title').textContent=r.title;q('#furniture-observed').textContent=r.observed;
     q('#furniture-hypothesis').textContent=r.hypothesis;
     q('#furniture-source-author').textContent='Geometrie: '+r.author.name+' · '+r.author.model+(r.author.exactModelId?' ('+r.author.exactModelId+')':' · přesné ID modelu není k dispozici')+'. Usazení a ověření: '+r.placementAuthor+'.';
+    if(r.revision)q('#furniture-source-author').textContent+=' '+r.revision+'.';
     q('#furniture-position').textContent='Odhad polohy ±'+r.positionUncertaintyM+' m. '+catalog.baseContextNote;
     q('#furniture-file-id').textContent=s.filename+' · Libuše '+s.id+' · SHA-256 '+s.sha256+' · '+s.bytes+' B. Metadata: '+s.metadataSnapshot+'. '+s.dateNote;
     const ref=q('#furniture-type-reference');ref.hidden=!r.typologyUrl;if(r.typologyUrl){ref.href=r.typologyUrl;ref.textContent=r.typologyTitle+' ↗'}

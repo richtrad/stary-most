@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {onPlatform} from '../stanoviste.js?v=20261228-1';
 import {GLTFLoader} from '../vendor/GLTFLoader.js';
 
 const mat=(color)=>new T.MeshLambertMaterial({color,flatShading:true});
@@ -85,31 +86,47 @@ function wheels(g,halfTrack,wheelbase,r,shift=0){
   }
 }
 function bus(g){
-  // Photo S27: long rounded body, four folding door leaves and roof luggage rack.
-  // 706 RO is a probable type; dimensions are an analogue, not a vehicle identification.
-  shell(g,[[.52,1.16,5.23,.35],[1.20,1.25,5.33,.45],[1.65,1.25,5.33,.46],[2.62,1.25,5.33,.48],[2.91,1.08,5.18,.55],[3.10,.76,4.95,.55]],[M.body,M.cream,M.cream,M.cream,M.cream]);
-  for(const side of [-1,1])for(let i=0;i<9;i++){
-    const z=-4.45+i*1.09;if(side===1&&Math.abs(z+1.18)<.8)continue;
-    box(g,M.glass,.018,.67,.91,side*1.259,2.19,z);
-    box(g,M.metal,.022,.025,.91,side*1.273,2.20,z);
+  // S27 (78-C2). Right-hand side, front at -Z. Opposite side and hues provisional.
+  const skirt=mat('#59613e'),upper=mat('#dedcc9'),trim=mat('#b9bbac');
+  shell(g,[[.45,1.16,5.23,.38],[1.17,1.25,5.33,.45],[1.69,1.25,5.33,.46],[2.62,1.25,5.33,.48],[2.91,1.08,5.18,.55],[3.10,.76,4.95,.55]],[skirt,skirt,upper,upper,upper]);
+  const panes=[[-4.79,-4.01],[-3.95,-2.77],[-1.40,-.19],[-.13,1.05],[1.11,1.71],[1.77,2.34],[2.40,2.97],[3.03,3.62],[3.68,4.65]];
+  for(const side of [-1,1]){
+    for(const [a,b] of side===1?panes:[...panes,[-2.71,-1.46]]){
+      const z=(a+b)/2;
+      box(g,M.glass,.02,.72,b-a,side*1.254,2.18,z);
+      if(b-a>1.1)box(g,M.iron,.024,.72,.035,side*1.266,2.18,z+.14);
+    }
+    box(g,trim,.026,.037,9.57,side*1.253,1.695,0);
   }
   for(const end of [-1,1]){
-    for(const x of [-.48,.48])box(g,M.glass,.83,.70,.018,x,2.20,end*5.343);
+    for(const x of [-.45,.45])box(g,M.glass,.827,.70,.018,x,2.20,end*5.343);
     box(g,M.metal,2.02,.13,.15,0,.66,end*5.35);
     for(const x of [-.84,.84]){const o=cyl(g,end<0?M.white:M.red,end<0?.12:.065,.025,x,1.05,end*5.345,12);o.rotation.x=Math.PI/2;}
   }
   for(let y=.88;y<=1.56;y+=.12)box(g,M.metal,1.3,.035,.022,0,y,-5.35);
+  box(g,M.rubber,.024,2.04,1.29,1.253,1.55,-2.085);
   for(let i=0;i<4;i++){
-    const z=-1.66+i*.29;box(g,M.body,.035,1.88,.265,1.272,1.58,z);
-    box(g,M.glass,.041,.74,.205,1.282,2.09,z);box(g,M.metal,.045,.028,.252,1.286,1.65,z);
+    const z=-2.565+i*.32;
+    box(g,skirt,.035,1.11,.295,1.272,1.125,z);
+    box(g,upper,.035,.85,.295,1.272,2.105,z);
+    box(g,M.glass,.035,.645,.203,1.287,2.155,z);
   }
-  wheels(g,1.13,5.4,.48,-.45);
+  wheels(g,1.135,5.4,.51,-1.01);
+  // Rear ladder reaches the rack. No invented lettering, number or route.
   for(const x of [-.85,.85]){
-    tube(g,[x,3.15,.4],[x,3.15,4.3],.023,M.metal);tube(g,[x,3.40,.4],[x,3.40,4.3],.023,M.metal);
-    for(let z=.4;z<4.4;z+=.65)tube(g,[x,3.12,z],[x,3.4,z],.018,M.metal);
+    tube(g,[x,3.15,.42],[x,3.15,4.35],.023,M.iron);
+    tube(g,[x,3.37,.42],[x,3.37,4.35],.023,M.iron);
+    for(let z=.42;z<4.4;z+=.65)tube(g,[x,3.03,z],[x,3.37,z],.018,M.iron);
   }
-  for(let z=.4;z<4.4;z+=.45)tube(g,[-.85,3.15,z],[.85,3.15,z],.018,M.metal);
-  tube(g,[-.85,3.4,.4],[.85,3.4,.4],.023,M.metal);tube(g,[-.85,3.4,4.3],[.85,3.4,4.3],.023,M.metal);
+  for(let z=.42;z<4.4;z+=.44)tube(g,[-.85,3.15,z],[.85,3.15,z],.018,M.iron);
+  for(const z of [.42,4.35])tube(g,[-.85,3.37,z],[.85,3.37,z],.023,M.iron);
+  for(const x of [-.24,.24]){
+    tube(g,[x,.74,5.44],[x,2.62,5.44],.022);
+    tube(g,[x,2.62,5.44],[x,3.18,5.07],.022);
+    tube(g,[x,3.18,5.07],[x,3.37,4.35],.022);
+  }
+  for(let y=.82;y<2.64;y+=.3)tube(g,[-.24,y,5.44],[.24,y,5.44],.018);
+  tube(g,[-.24,2.92,5.24],[.24,2.92,5.24],.018);
 }
 function van(g){
   shell(g,[[.32,.75,2.0,.30],[.90,.91,2.15,.36],[1.32,.91,2.15,.36],[1.94,.86,2.08,.36],[2.23,.62,1.94,.38]],[M.cream,M.cream,M.cream,M.cream]);
@@ -186,8 +203,8 @@ export function buildFurniture(scene,catalog,onChange,landData){
   function visible(id){return !!groups.get(id)?.visible&&root.visible}
   function configure(next,focus){settings=next;selected=focus;root.visible=next.enabled;
     for(const r of records){
-      const onSquare=r.platform==='ostruvek-257'||r.adjacentPlatform==='ostruvek-257'||['plakat-266-1900','znacka-267','uzitkove-vozidlo'].includes(r.id);
-      groups.get(r.id).visible=!(next.tramSquare&&onSquare)&&r.epoch===next.epoch&&next.kinds.includes(r.category)&&(next.author==='all'||r.author.key===next.author);
+      const onSquare=onPlatform(r)||['plakat-266-1900','znacka-267','uzitkove-vozidlo'].includes(r.id);
+      groups.get(r.id).visible=!(next.station64&&onPlatform(r))&&!(next.tramSquare&&onSquare)&&r.epoch===next.epoch&&next.kinds.includes(r.category)&&(next.author==='all'||r.author.key===next.author);
     }
     for(const [id,p] of platforms)p.mesh.visible=records.some(r=>(r.platform===id||r.adjacentPlatform===id)&&visible(r.id));
     if(selected&&visible(selected)){outline.setFromObject(groups.get(selected));outline.visible=true}else outline.visible=false;

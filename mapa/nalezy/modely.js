@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {aerialTransport} from '../stanoviste.js?v=20261228-1';
 import {createCar,createRTO} from '../vozidla/modely.js';
 import {buildCanopyStands} from '../mesto/porosty.js';
 import {hasCrowns} from '../vzhled.js';
@@ -517,12 +518,30 @@ function model(r) {
   // A 9 to 10 m long light shape. Neither a make nor a service is identifiable.
   const cream=0xd6cdb1,paint=0x9daca4;
   box(8.76,.36,2.24,0,.543,0,iron);
-  box(9.12,.857,2.41,0,1.128,0,paint);
-  box(8.93,1.104,2.35,0,2.03,0,cream);
-  box(9.07,.2,2.422,0,2.602,0,cream);
-  box(8.74,.146,2.213,0,2.747,0,0xe4ddca);
+  if(r.zone==='brana'){
+   // Rounded, unbranded silhouettes for the three roof traces, not RTO identifications.
+   const band=(l,w,y,h,radius,c)=>{
+    const x=l/2,z=w/2,d=radius;
+    const s=new T.Shape();
+    s.moveTo(-x+d,-z);s.lineTo(x-d,-z);s.quadraticCurveTo(x,-z,x,-z+d);
+    s.lineTo(x,z-d);s.quadraticCurveTo(x,z,x-d,z);
+    s.lineTo(-x+d,z);s.quadraticCurveTo(-x,z,-x,z-d);
+    s.lineTo(-x,-z+d);s.quadraticCurveTo(-x,-z,-x+d,-z);
+    put(new T.ExtrudeGeometry(s,{depth:h,curveSegments:3,bevelEnabled:false}).rotateX(-Math.PI/2),c,0,y,0);
+   };
+   band(9.12,2.41,.655,.84,.38,0x768986);
+   band(8.94,2.35,1.495,1.065,.36,cream);
+   band(9.07,2.42,2.56,.14,.42,cream);
+   band(8.79,2.21,2.70,.117,.42,0xe4ddca);
+   band(8.43,1.83,2.817,.069,.37,0xeee7d6);
+  }else{
+   box(9.12,.857,2.41,0,1.128,0,paint);
+   box(8.93,1.104,2.35,0,2.03,0,cream);
+   box(9.07,.2,2.422,0,2.602,0,cream);
+   box(8.74,.146,2.213,0,2.747,0,0xe4ddca);
+  }
   for(const s of [-1,1]){
-   box(.037,.82,2.053,4.478*s,2.014,0,glass);
+   box(.037,.82,r.zone==='brana'?1.68:2.053,4.478*s,2.014,0,glass);
    box(.128,.15,2.27,4.58*s,.71,0,0x596460);
    for(let j=-3;j<=3;j++)box(1.05,.78,.038,j*1.188,2.028,s*1.186,0x4c6066);
    for(const x of [-2.61,2.53]){
@@ -1287,6 +1306,7 @@ export function addObservations(scene,data,appearance,redraw) {
      r.zone==='siroka'?(['siroka-01','siroka-02'].includes(r.id)?'rozebrana-siroka':'siroka-1913'):
      r.zone==='mir'&&!['column','sidewalk'].includes(r.model)?'mir-common':
      r.zone==='nadrazi'?'depot':
+     aerialTransport(r)?'station-1964':
      r.zone==='brana'?'station':
      r.zone==='trh'&&r.refs?.some(id=>id.startsWith('F28-'))?'market':'shared');
    const part=o.userData.part||'body',key=layer+'/'+part+'/'+source+'/'+period;
@@ -1392,7 +1412,7 @@ export function addObservations(scene,data,appearance,redraw) {
    scene.add(m);batches.push({m,part:b.part,layer:b.layer,source:b.source,period:b.period,ends:b.ends})
  }
  geometry.clear();
- let groups=[],mode='crowns',quality='all',filter='all',selected=null;
+ let station64=false,groups=[],mode='crowns',quality='all',filter='all',selected=null;
  const outline=new T.Box3Helper(new T.Box3(),0xc98429);outline.visible=false;scene.add(outline);
  function comparedStreet(){
   const selectedItem=items.get(selected);
@@ -1405,6 +1425,7 @@ export function addObservations(scene,data,appearance,redraw) {
   if(b.source==='plan'&&filter!=='all')return false;
   if(b.period==='park-pivovar'&&historical!==7)return false;
   if((b.period==='depot'&&historical===128)||(b.period==='stare-nadrazi'&&historical!==128))return false;
+  if(b.period==='station-1964'&&(!station64||historical===112))return false;
   if((b.period==='station'&&historical===112)||(b.period==='tramvaj-treti'&&historical!==112))return false;
   if(b.period==='mir-common'&&historical===110||b.period==='market'&&historical===111)return false;
   if(b.period==='starsi-dlazba'&&historical!==110||b.period==='starsi-doprava'&&historical!==111)return false;
@@ -1429,7 +1450,14 @@ export function addObservations(scene,data,appearance,redraw) {
   outline.rotation.y=0;
   if(outline.visible){
    const rec=items.get(selected);
-   if(['perimeterSeat','metalBins','adlerCanopy','wallFluor','streetFluor','glassKiosk','yardGrille','tramShelter','stopTrack','globeWall','postBox','yieldBack'].includes(rec?.model)||rec?.id==='dobrovolcu-05'){
+    if(aerialTransport(rec)&&rec.model!=='car'){
+     const long=rec.model==='longVehicle';
+     const length=long?rec.length:10.82, width=long?rec.wide:2.56;
+     const c=p.box.getCenter(V());
+     c.y+=.04;
+     outline.box.setFromCenterAndSize(c,V(length,p.box.max.y-p.box.min.y,width)).expandByScalar(.04);
+     outline.rotation.y=-rad*rec.angle+(long?0:Math.PI/2);
+    }else if(['perimeterSeat','metalBins','adlerCanopy','wallFluor','streetFluor','glassKiosk','yardGrille','tramShelter','stopTrack','globeWall','postBox','yieldBack'].includes(rec?.model)||rec?.id==='dobrovolcu-05'){
     const c=p.box.getCenter(V());
     c.x=rec.at[0];c.z=rec.at[1];
     if(rec.baseDepth){
@@ -1530,6 +1558,10 @@ export function addObservations(scene,data,appearance,redraw) {
   if(o?.model==='longVehicle')dir.set(-.93,.55,.44);
   // Západní fronta zakrývá stání. Pohled z volného středu náměstí.
   if(o?.zone==='brana'&&o.model==='longVehicle')dir.set(.94,.74,.36);
+  if(o?.zone==='brana'&&o.model==='bus'){
+   c.set(52.45,1.52,-106.75);
+   return [c,c.clone().addScaledVector(V(-.67,.61,1).normalize(),29/Math.min(1,aspect))];
+  }
   // U štíhlého sloupu se kamera při zúžení výřezu nesmí posunout dovnitř domu.
   if(o?.id==='sad-13'&&aspect<1)return [c,c.clone().addScaledVector(dir.normalize(),size*1.34)];
   if(o?.id==='siroka-04'||o?.id==='siroka-08'){
@@ -1592,6 +1624,6 @@ export function addObservations(scene,data,appearance,redraw) {
   if(h){const index=batches.find(b=>b.m===h.object).ends.find(e=>e.end>h.faceIndex);if(index)return {id:index.record.id,distance:h.distance}}
   return null;
  }
- return {destination,pick,comparedStreet,configure(next,id,mask){groups=next;selected=id;filter=mask;refresh()},season(next,q){if(next!==mode||q!==quality){mode=next;quality=q;refresh()}},
-  inspect:project=>({selected,filter,batches:batches.filter(b=>b.m.visible).length,stands:stands.inspect(),items:[...points].map(([id,p])=>({id,screen:project(p.center),visible:batches.some(b=>b.m.visible&&b.ends.some(e=>e.record.id===id))}))})}
+ return {destination,pick,comparedStreet,configure(next,id,mask,show64){station64=show64;groups=next;selected=id;filter=mask;refresh()},season(next,q){if(next!==mode||q!==quality){mode=next;quality=q;refresh()}},
+  inspect:project=>({selected,filter,station64,batches:batches.filter(b=>b.m.visible).length,stands:stands.inspect(),items:[...points].map(([id,p])=>({id,screen:project(p.center),visible:batches.some(b=>b.m.visible&&b.ends.some(e=>e.record.id===id))}))})}
 }

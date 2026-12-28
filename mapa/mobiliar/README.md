@@ -59,3 +59,18 @@ Dočasný soukromý náhled může stejné soubory poskytovat pouze na localhost
 - Ovládání obsahuje volbu epochy, druhu objektu a autora, vypnutí vrstvy, přiblížení jednotlivého prvku a kliknutí na jeho pramen.
 
 Vizuální QA a pracovní originály jsou uchovány odděleně od veřejných souborů na E a F. Technické načtení není historickým schválením; nejistoty zůstávají viditelné.
+
+## Autobusové stanoviště na Šmeralově náměstí
+
+V záběru ulice použijte na řádku **Stání** dvě volby. Rok se týká místní dopravy a čekacího ostrůvku u čp. 257. Ostatní ulice a domy mají vlastní datování.
+
+- [Fotografie z let 1957–58](https://richtrad.github.io/stary-most/mapa/?view=street&street=24&mobiliar=autobus-257) zachycují ostrůvek, zábradlí a vůz s jedněmi skládacími dveřmi na viditelném boku, střešním nosičem a žebříkem. Karty 78-C2 a 78-C1 se překrývají. Znak je podobný označení ČSAD. Určení linkové Škody 706 RO je pravděpodobné. Městská verze měla na pravém boku dvoje dveře. [Technické muzeum v Brně](https://expozicemhd.cz/exponaty/autobusy/skoda-706-ro/)
+- [Ortofoto z roku 1964](https://richtrad.github.io/stary-most/mapa/?view=street&street=112&nalez=brana-24) dokládá světlé stopy dlouhých vozidel. V západní části zůstávají polohy brana-23 až brana-25 beze změny. Půdorys brana-24 překrývá přibližně ze 48 % dřívější odhad ostrůvku. Obě časové vrstvy se proto zobrazují odděleně. Zda ostrůvek do té doby zanikl, posunul se nebo je nepřesné usazení snímků, zůstává otevřené. Okraje pojízdné plochy E01 u čp. 257 a 240 jsou ve 3D doplněny odhadem. Původní GIS zůstává zachován.
+
+### Jak číst nátěry
+
+U staršího vozu je olivová se světle šedou pracovní rekonstrukcí podle vozů ČSAD. Novější modrá s krémovou se prosazovala postupně. [Fotogalerie dějin ČSAD](https://www.citybus.cz/csad/fotografie/index.htm)
+
+[Dvojice na protější straně](https://richtrad.github.io/stary-most/mapa/?view=street&street=112&nalez=brana-01) ukazuje typové modely Škoda 706 RTO s příklady městského a linkového nátěru. Jednotlivé vozy, jejich provedení, dopravce ani linky z ortofota určit nelze. Červenokrémový nátěr se mohl objevit i na voze linkového provedení. [Československý Dopravák](https://www.cs-dopravak.cz/2019-6-6-krtk-vzpomnka-na-koick-autobusy-rto/)
+
+Samotný provoz RTO ve starém Mostě potvrzuje záběr z **I. náměstí**. [Společnost pro veřejnou dopravu](https://www.archiv.spvd.cz/index.php/most-litvinov/autobusy)

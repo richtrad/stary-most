@@ -675,8 +675,8 @@
         "exactModelIdNote": "Přesný backendový identifikátor není v této relaci k dispozici.",
         "date": "2026-11-11"
       },
-      "observed": "Dlouhá oblá karoserie, řada bočních oken, čtyřdílné skládací dveře a střešní nosič.",
-      "hypothesis": "Určení 706 RO je pravděpodobné. Rozměry 10,66 × 2,50 × 3,15 m převzaty jako typová analogie; odstíny, skrytá strana a drobné vybavení jsou odhad. SPZ, logo ani číslo linky nejsou doplněny.",
+      "observed": "Na kartě 78-C2 je oblá karoserie, jedny čtyřdílné skládací dveře na viditelném boku, střešní nosič a zadní žebřík. Na boku je patrná tmavá značka. Spodek vozu je tmavší než horní část.",
+      "hypothesis": "Pravděpodobně linková Škoda 706 RO se znakem ČSAD. Olivově zelený spodek a světle šedý vršek jsou odhadem podle dobových vozů. Černobílý snímek neurčuje odstín ani linku. Rozměry 10,66 × 2,50 × 3,15 m jsou typovou analogií. Odvrácený bok je odhad.",
       "status": "provisional",
       "locked": false,
       "placementStatus": "photo_relative_estimate",
@@ -700,7 +700,9 @@
       "typologyUrl": "https://expozicemhd.cz/exponaty/autobusy/skoda-706-ro/",
       "typologyTitle": "Typová analogie · Technické muzeum v Brně",
       "vehicleIdentification": "probable",
-      "adjacentPlatform": "ostruvek-257"
+      "adjacentPlatform": "ostruvek-257",
+      "finishReference": "https://www.citybus.cz/csad/fotografie/index.htm",
+      "revision": "OpenAI · Codex (rodina GPT-6) · 2026-12-28 · bok, dveře, nosič, žebřík a pracovní nátěr podle 78-C2 a dobových analogií"
     },
     {
       "id": "znacka-267",
